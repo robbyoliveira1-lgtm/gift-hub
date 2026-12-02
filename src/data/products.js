@@ -1,42 +1,43 @@
 export const categories = [
-  { id: 'all', label: 'Todos' },
-  { id: 'ai', label: 'Arte com IA' },
-  { id: '3d', label: 'Assets 3D' },
+  { id: 'all', label: 'All products' },
+  { id: 'ai', label: 'AI Art' },
+  { id: '3d', label: '3D Assets' },
   { id: 'roblox', label: 'Roblox' },
-  { id: 'bundles', label: 'Combos' }
+  { id: 'bundles', label: 'Bundles' }
 ];
 
+// Sample catalog items for layout preview. Replace these with real products before launch.
 export const products = [
   {
     id: 'dragon-pack',
-    title: 'Dragões Fantásticos — Pack 3D',
+    title: 'Mythic Creatures — 3D Pack',
     category: '3d',
-    categoryLabel: 'ASSETS 3D',
-    price: 29.90,
-    oldPrice: 49.90,
-    badge: 'MAIS VENDIDO',
-    description: 'Coleção conceitual de criaturas para projetos, cenas e jogos.',
+    categoryLabel: '3D ASSETS',
+    price: 14.99,
+    oldPrice: 24.99,
+    badge: 'FEATURED',
+    description: 'A fantasy-inspired creature collection for scenes, games, and creative projects.',
     art: 'dragon',
-    format: 'Modelo 3D • arquivos digitais'
+    format: '3D models • Digital files'
   },
   {
     id: 'neon-wallpapers',
-    title: 'Neon Dreams — Wallpapers',
+    title: 'Neon Dreams — Wallpaper Pack',
     category: 'ai',
-    categoryLabel: 'ARTE COM IA',
-    price: 12.90,
-    badge: 'NOVO',
-    description: 'Papéis de parede em alta resolução para desktop e celular.',
+    categoryLabel: 'AI ART',
+    price: 4.99,
+    badge: 'NEW',
+    description: 'High-resolution wallpapers for desktop and mobile screens.',
     art: 'neon',
     format: '4K • PNG/JPG'
   },
   {
     id: 'roblox-obby',
-    title: 'Obby Starter Kit',
+    title: 'Roblox Obby Starter Kit',
     category: 'roblox',
     categoryLabel: 'ROBLOX',
-    price: 34.90,
-    description: 'Elementos visuais para acelerar a criação de experiências Roblox.',
+    price: 19.99,
+    description: 'Visual building blocks to help you prototype your next Roblox experience.',
     art: 'obby',
     format: 'Assets • Roblox Studio'
   },
@@ -44,32 +45,32 @@ export const products = [
     id: 'icon-studio',
     title: 'Creator Icon Pack',
     category: 'ai',
-    categoryLabel: 'ARTE COM IA',
-    price: 16.90,
-    description: 'Ícones e elementos gráficos para perfis e projetos digitais.',
+    categoryLabel: 'AI ART',
+    price: 6.99,
+    description: 'A collection of graphic icons for profiles, channels, and digital projects.',
     art: 'icons',
-    format: 'PNG • fundo transparente'
+    format: 'PNG • Transparent backgrounds'
   },
   {
     id: 'fantasy-bundle',
     title: 'Fantasy Creator Bundle',
     category: 'bundles',
-    categoryLabel: 'COMBO',
-    price: 59.90,
-    oldPrice: 89.90,
-    badge: 'ECONOMIZE',
-    description: 'Um conjunto de recursos visuais para dar vida às suas ideias.',
+    categoryLabel: 'BUNDLE',
+    price: 29.99,
+    oldPrice: 39.99,
+    badge: 'BUNDLE DEAL',
+    description: 'A curated set of visual resources to bring imaginative worlds to life.',
     art: 'fantasy',
-    format: 'Pack digital • múltiplos formatos'
+    format: 'Digital bundle • Multiple formats'
   },
   {
     id: 'lowpoly-world',
     title: 'Low Poly World Kit',
     category: '3d',
-    categoryLabel: 'ASSETS 3D',
-    price: 24.90,
-    description: 'Peças e cenários low poly para protótipos e mundos 3D.',
+    categoryLabel: '3D ASSETS',
+    price: 12.99,
+    description: 'Low-poly pieces and environments for 3D prototypes and game worlds.',
     art: 'lowpoly',
-    format: 'Modelos 3D • arquivos digitais'
+    format: '3D models • Digital files'
   }
 ];
