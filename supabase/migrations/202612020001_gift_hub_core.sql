@@ -87,6 +87,18 @@ create policy "Anyone can read published products"
   on public.products for select to anon, authenticated
   using (is_published = true);
 
+drop policy if exists "Customers can read products they own" on public.products;
+create policy "Customers can read products they own"
+  on public.products for select to authenticated
+  using (
+    is_published = true
+    or exists (
+      select 1 from public.download_entitlements e
+      where e.product_id = products.id
+        and e.user_id = (select auth.uid())
+    )
+  );
+
 drop policy if exists "Customers can read their own orders" on public.orders;
 create policy "Customers can read their own orders"
   on public.orders for select to authenticated
