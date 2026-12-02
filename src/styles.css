@@ -37,3 +37,29 @@
 .continue-button:hover{color:white}
 .cart-notice{font-size:10px;line-height:1.7}
 @media(max-width:680px){.account-button{height:37px;padding:0 9px;font-size:10px}.auth-modal{padding:29px 23px}.auth-modal h2{font-size:25px}}
+
+
+.signout-button{height:38px;padding:0 8px;border:0;background:none;color:#8d8398;font-size:10px;white-space:nowrap}
+.signout-button:hover{color:#fff}
+.library-backdrop{z-index:35}
+.library-modal{width:min(620px,100%);max-height:min(82vh,700px);overflow:auto;background:#17121f;border:1px solid #ffffff20;border-radius:16px;padding:27px;box-shadow:0 25px 100px #000b}
+.library-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:20px}
+.library-head h2{font:600 28px 'Space Grotesk';margin:8px 0 5px}
+.library-head p{font-size:11px;color:#9b91a5;margin:0}
+.library-items{border-top:1px solid var(--line)}
+.library-item{padding:15px 0;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:14px}
+.library-item>div{flex:1;min-width:0}
+.library-item strong,.library-item small{display:block}
+.library-item strong{font-size:12px;color:#f4edf9}
+.library-item small{font-size:9px;color:#8f8599;margin-top:6px}
+.download-button{height:35px;padding:0 12px;border:1px solid #a77bdb55;border-radius:7px;background:#2b2038;color:#dfc6ff;display:flex;align-items:center;gap:7px;font-size:10px;white-space:nowrap}
+.download-button:hover{background:#49315f}
+.download-button:disabled{opacity:.55;cursor:wait}
+.library-empty{min-height:160px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;color:#91859f;text-align:center}
+.library-empty strong{color:#e6ddec;font-size:12px}
+.library-empty span{font-size:10px;max-width:280px;line-height:1.6}
+.library-loading{padding:30px 0;color:#b6a8c4;display:flex;align-items:center;justify-content:center;gap:9px;font-size:11px}
+.spin{animation:gh-spin 1s linear infinite}
+@keyframes gh-spin{to{transform:rotate(360deg)}}
+.library-footnote{margin:16px 0 0;color:#72677d;font-size:9px;line-height:1.5}
+@media(max-width:680px){.signout-button{font-size:9px;padding:0 4px}.library-modal{padding:22px 17px}.library-item{gap:8px}.download-button{padding:0 9px;font-size:9px}}
