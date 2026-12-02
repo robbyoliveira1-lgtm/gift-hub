@@ -55,10 +55,10 @@ export default function AuthModal({ onClose }) {
         <p className="auth-subtitle">Sign in to manage your purchases and access your digital downloads.</p>
         <form onSubmit={submit} className="auth-form">
           <label>Email address
-            <span className="auth-input"><Mail size={16}/><input type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></span>
+            <span className="auth-input"><Mail size={16}/><input name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></span>
           </label>
           <label>Password
-            <span className="auth-input"><LockKeyhole size={16}/><input type="password" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" /></span>
+            <span className="auth-input"><LockKeyhole size={16}/><input name="password" type="password" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" /></span>
           </label>
           {error && <p className="auth-error" role="alert">{error}</p>}
           {message && <p className="auth-message" role="status">{message}</p>}
