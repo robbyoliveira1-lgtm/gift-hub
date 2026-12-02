@@ -20,21 +20,28 @@ Stripe documents that Checkout hosts card-data collection inputs on Stripe's dom
 
 ## What Gift Hub may store
 
-The store database may keep information needed to run the purchase:
-- Supabase user ID and account email.
+The public application database should keep only the Supabase user ID (opaque UUID) in the profile, plus the minimum purchase records needed to deliver the order. The current schema deliberately does **not** duplicate the email into `public.profiles`.
+
+Important distinction: email/password login still requires Supabase Auth to retain the email address in its protected `auth.users` schema. The project owner can view customer email addresses in Supabase Dashboard → Authentication → Users, and via privileged database access. Therefore, this setup reduces duplication but does **not** hide customer email addresses from the project owner.
+
+Supabase Auth stores a bcrypt hash of the password, not the original password. The raw password is submitted by the browser to Supabase Auth over HTTPS for login or registration; the Gift Hub application database does not store or log the raw password. The project owner should never create a separate password table, ask customers to send passwords, or log the form values.
+
+A customer's browser or password manager may offer to save the login locally on their device or sync it to their browser account. That saved copy is controlled by the customer, not by Gift Hub. Browser storage is a convenience and does not replace the Supabase Auth record needed to verify future sign-ins.
 - Product IDs and titles at time of purchase.
 - Stripe Checkout Session ID and PaymentIntent ID.
 - Payment status, currency (USD), amount in cents, and timestamps.
 - Download entitlement records.
 
-The store database must not contain:
+The Gift Hub application database must not contain:
+- Customer email duplicated in `public.profiles`.
+- Raw passwords or password reset codes.
 - Full card number / PAN.
 - CVC/CVV or PIN.
 - Card expiration month/year.
 - Magnetic-stripe or chip authentication data.
 - Images, screenshots, or copied documents containing card details.
 
-Stripe may display limited card information in its own dashboard (for example card brand and last four digits). That remains within the payment processor's environment and is not required by Gift Hub's database.
+Stripe Checkout is hosted by Stripe. Gift Hub no longer pre-fills Stripe Checkout with the Supabase login email. Stripe may independently request contact details on its own hosted page for its transaction and receipt processes. Those details remain with Stripe unless a future integration explicitly sends them to Gift Hub. Stripe may display limited card information in its own dashboard (for example card brand and last four digits). That remains within the payment processor's environment and is not required by Gift Hub's database.
 
 ## Login and customer accounts
 
