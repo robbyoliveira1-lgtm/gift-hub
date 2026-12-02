@@ -24,18 +24,20 @@ Implemented in the repository:
 - Product search, category filters, detail view, and shopping bag.
 - Supabase browser client configuration.
 - Customer email/password registration and sign-in UI.
+- Customer library screen listing purchased products.
 - Database migration for profiles, products, orders, order items, and download entitlements.
-- Row Level Security policies for customer data.
+- Row Level Security policies for customer data and owned products.
 - Private storage bucket for digital product files.
 - Authenticated Stripe Checkout Edge Function configured for USD and cards only.
 - Signed Stripe webhook that verifies payment events and records paid orders/entitlements.
+- Authenticated download function that issues five-minute signed links after checking a paid entitlement.
 - Search-engine metadata, robots file, and sitemap generator.
 
 Not yet completed:
 - Supabase project has not been created or connected to this repository's deployment.
 - Stripe account and live API keys have not been connected.
 - Product records still contain unpublished demo data.
-- Admin dashboard and secure signed-download endpoint/customer library still need to be built.
+- Admin dashboard and product-management tools still need to be built.
 - Real product files, descriptions, licenses, support, legal pages, refund process, and production domain must be supplied.
 
 **Do not launch or publish paid products until those remaining items are completed and the complete test purchase flow has passed.**
@@ -73,6 +75,7 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` afte
    supabase link --project-ref YOUR_PROJECT_REF
    supabase functions deploy create-checkout-session
    supabase functions deploy stripe-webhook
+   supabase functions deploy create-download-link
    ```
 6. In Stripe Workbench, register this webhook endpoint:
    `https://YOUR_PROJECT_REF.supabase.co/functions/v1/stripe-webhook`
@@ -80,7 +83,7 @@ Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` afte
 7. Copy the webhook signing secret into Supabase Function Secrets as `STRIPE_WEBHOOK_SECRET`.
 8. Test in Stripe test mode first. Only switch to live keys after successful end-to-end tests.
 
-The checkout function reads current product prices from Supabase (not from the browser), enforces USD, and explicitly requests the `card` payment method. Stripe confirms the payment asynchronously through a signed webhook. The webhook then records the order and grants a database entitlement.
+The checkout function reads current product prices from Supabase (not from the browser), enforces USD, and explicitly requests the `card` payment method. Stripe confirms the payment asynchronously through a signed webhook. The webhook then records the order and grants a database entitlement. The customer's My Library screen reads those entitlements, and the download function issues a five-minute signed URL only after checking the logged-in user's entitlement.
 
 ## Product catalog
 
