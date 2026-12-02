@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, Check, ChevronDown, Download,
   Gamepad2, Gem, Image as ImageIcon, Layers3, Menu, Search,
   ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X
 } from 'lucide-react';
 import { categories, products } from './data/products.js';
+import AuthModal from './components/AuthModal.jsx';
+import { isSupabaseConfigured, supabase } from './lib/supabase.js';
 
 const money = (value) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
@@ -28,6 +30,19 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [cart, setCart] = useState([]);
+  const [user, setUser] = useState(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutMessage, setCheckoutMessage] = useState('');
+
+  useEffect(() => {
+    if (!supabase) return undefined;
+    supabase.auth.getSession().then(({ data }) => setUser(data.session?.user ?? null));
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   const filteredProducts = useMemo(() => products.filter((product) => {
     const matchesCategory = activeCategory === 'all' || product.category === activeCategory;
@@ -37,6 +52,42 @@ function App() {
 
   const addToCart = (product) => setCart((items) => items.some((item) => item.id === product.id) ? items : [...items, product]);
   const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
+
+  const handleAccountAction = async () => {
+    if (user && supabase) {
+      await supabase.auth.signOut();
+      return;
+    }
+    setAuthOpen(true);
+  };
+
+  const handleCheckout = async () => {
+    setCheckoutMessage('');
+    if (!cart.length) return;
+    if (!isSupabaseConfigured || !supabase) {
+      setCheckoutMessage('Customer accounts and checkout are not connected yet. The store owner must configure Supabase first.');
+      return;
+    }
+    if (!user) {
+      document.getElementById('cart-panel')?.close();
+      setAuthOpen(true);
+      return;
+    }
+
+    setCheckoutLoading(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('create-checkout-session', {
+        body: { items: cart.map((item) => ({ productId: item.id, quantity: 1 })) }
+      });
+      if (error) throw error;
+      if (!data?.url) throw new Error('The payment provider did not return a checkout link.');
+      window.location.assign(data.url);
+    } catch (error) {
+      setCheckoutMessage(error.message || 'Could not start secure card checkout. Please try again.');
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
 
   return (
     <div className="site-shell">
@@ -50,8 +101,9 @@ function App() {
         </nav>
         <div className="top-actions">
           <label className="search-box"><Search size={17} /><input value={search} onChange={(e) => { setSearch(e.target.value); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }); }} placeholder="Search digital assets..." aria-label="Search products" /></label>
+          <button className="account-button" onClick={handleAccountAction}>{user ? 'Sign out' : 'Sign in'}</button>
           <button className="cart-button" onClick={() => document.getElementById('cart-panel')?.showModal()}><ShoppingBag size={17} /><span>Bag</span><b>{cart.length}</b></button>
-          <button className="mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Abrir menu">{mobileMenu ? <X /> : <Menu />}</button>
+          <button className="mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Open menu">{mobileMenu ? <X /> : <Menu />}</button>
         </div>
       </header>
 
@@ -106,7 +158,9 @@ function App() {
 
       {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button><ProductArt art={selectedProduct.art}/><div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{money(selectedProduct.price)}</div><button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button></div></section></div>}
 
-      <dialog className="cart-dialog" id="cart-panel"><div className="cart-head"><div><span className="section-kicker">GIFT HUB</span><h2>Your bag</h2></div><button className="modal-close" onClick={() => document.getElementById('cart-panel')?.close()}><X/></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <div className="cart-item" key={item.id}><div><strong>{item.title}</strong><small>{item.categoryLabel}</small></div><b>{money(item.price)}</b><button onClick={() => setCart((items) => items.filter((entry) => entry.id !== item.id))} aria-label={`Remover ${item.title}`}><X size={16}/></button></div>)}</div><div className="cart-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p className="cart-notice">Preview only. Card checkout is not connected yet, and no payments can be processed.</p><button className="button-primary full-button" onClick={() => document.getElementById('cart-panel')?.close()}>Continue exploring</button></> : <div className="empty-cart"><ShoppingBag size={32}/><p>Your bag is empty.</p><button className="button-primary" onClick={() => document.getElementById('cart-panel')?.close()}>Browse products</button></div>}</dialog>
+      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+
+      <dialog className="cart-dialog" id="cart-panel"><div className="cart-head"><div><span className="section-kicker">GIFT HUB</span><h2>Your bag</h2></div><button className="modal-close" onClick={() => document.getElementById('cart-panel')?.close()}><X/></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <div className="cart-item" key={item.id}><div><strong>{item.title}</strong><small>{item.categoryLabel}</small></div><b>{money(item.price)}</b><button onClick={() => setCart((items) => items.filter((entry) => entry.id !== item.id))} aria-label={`Remover ${item.title}`}><X size={16}/></button></div>)}</div><div className="cart-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p className="cart-notice">Secure checkout is designed for USD card payments. Card details are entered on the payment provider's hosted checkout — Gift Hub never stores card numbers.</p>{checkoutMessage && <p className="checkout-message" role="alert">{checkoutMessage}</p>}<button className="button-primary full-button" onClick={handleCheckout} disabled={checkoutLoading}>{checkoutLoading ? 'Connecting to checkout...' : 'Checkout with card'}</button><button className="continue-button" onClick={() => document.getElementById('cart-panel')?.close()}>Continue shopping</button></> : <div className="empty-cart"><ShoppingBag size={32}/><p>Your bag is empty.</p><button className="button-primary" onClick={() => document.getElementById('cart-panel')?.close()}>Browse products</button></div>}</dialog>
     </div>
   );
 }
