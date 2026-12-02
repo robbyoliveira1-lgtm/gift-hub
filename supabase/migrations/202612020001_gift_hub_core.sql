@@ -5,7 +5,6 @@ create extension if not exists pgcrypto;
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
-  email text,
   display_name text,
   role text not null default 'customer' check (role in ('customer', 'admin')),
   created_at timestamptz not null default now(),
@@ -127,13 +126,12 @@ security definer
 set search_path = ''
 as $$
 begin
-  insert into public.profiles (id, email, display_name)
+  insert into public.profiles (id, display_name)
   values (
     new.id,
-    new.email,
     coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name')
   )
-  on conflict (id) do update set email = excluded.email;
+  on conflict (id) do update set display_name = excluded.display_name;
   return new;
 end;
 $$;
