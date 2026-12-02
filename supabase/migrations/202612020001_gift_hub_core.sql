@@ -48,7 +48,8 @@ create table if not exists public.order_items (
   product_title text not null,
   unit_price_cents integer not null check (unit_price_cents >= 0),
   quantity integer not null default 1 check (quantity > 0),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (order_id, product_id)
 );
 
 create table if not exists public.download_entitlements (
@@ -138,3 +139,16 @@ on conflict (id) do update set public = false;
 
 -- No public SELECT policy is intentionally created for product-files.
 -- Service-role Edge Functions can create short-lived signed download URLs.
+
+
+-- Preview catalog records. All remain unpublished until real product files,
+-- licenses, descriptions, and final prices are added by the store owner.
+insert into public.products (id, slug, title, description, category, price_cents, currency, is_published)
+values
+  ('dragon-pack', 'mythic-creatures-3d-pack', 'Mythic Creatures — 3D Pack', 'Preview listing. Replace with the real product description and licensed files.', '3d', 1499, 'usd', false),
+  ('neon-wallpapers', 'neon-dreams-wallpaper-pack', 'Neon Dreams — Wallpaper Pack', 'Preview listing. Replace with the real product description and licensed files.', 'ai', 499, 'usd', false),
+  ('roblox-obby', 'roblox-obby-starter-kit', 'Roblox Obby Starter Kit', 'Preview listing. Replace with the real product description and licensed files.', 'roblox', 1999, 'usd', false),
+  ('icon-studio', 'creator-icon-pack', 'Creator Icon Pack', 'Preview listing. Replace with the real product description and licensed files.', 'ai', 699, 'usd', false),
+  ('fantasy-bundle', 'fantasy-creator-bundle', 'Fantasy Creator Bundle', 'Preview listing. Replace with the real product description and licensed files.', 'bundles', 2999, 'usd', false),
+  ('lowpoly-world', 'low-poly-world-kit', 'Low Poly World Kit', 'Preview listing. Replace with the real product description and licensed files.', '3d', 1299, 'usd', false)
+on conflict (id) do nothing;
