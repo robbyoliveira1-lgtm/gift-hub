@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { categories, products } from './data/products.js';
 import AuthModal from './components/AuthModal.jsx';
+import LibraryModal from './components/LibraryModal.jsx';
 import { isSupabaseConfigured, supabase } from './lib/supabase.js';
 
 const money = (value) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
@@ -32,6 +33,7 @@ function App() {
   const [cart, setCart] = useState([]);
   const [user, setUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState('');
 
@@ -101,7 +103,7 @@ function App() {
         </nav>
         <div className="top-actions">
           <label className="search-box"><Search size={17} /><input value={search} onChange={(e) => { setSearch(e.target.value); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }); }} placeholder="Search digital assets..." aria-label="Search products" /></label>
-          <button className="account-button" onClick={handleAccountAction}>{user ? 'Sign out' : 'Sign in'}</button>
+          {user ? <><button className="account-button" onClick={() => setLibraryOpen(true)}>My Library</button><button className="signout-button" onClick={handleAccountAction}>Sign out</button></> : <button className="account-button" onClick={handleAccountAction}>Sign in</button>}
           <button className="cart-button" onClick={() => document.getElementById('cart-panel')?.showModal()}><ShoppingBag size={17} /><span>Bag</span><b>{cart.length}</b></button>
           <button className="mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Open menu">{mobileMenu ? <X /> : <Menu />}</button>
         </div>
@@ -159,6 +161,7 @@ function App() {
       {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button><ProductArt art={selectedProduct.art}/><div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{money(selectedProduct.price)}</div><button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button></div></section></div>}
 
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+      {libraryOpen && user && <LibraryModal user={user} onClose={() => setLibraryOpen(false)} />}
 
       <dialog className="cart-dialog" id="cart-panel"><div className="cart-head"><div><span className="section-kicker">GIFT HUB</span><h2>Your bag</h2></div><button className="modal-close" onClick={() => document.getElementById('cart-panel')?.close()}><X/></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <div className="cart-item" key={item.id}><div><strong>{item.title}</strong><small>{item.categoryLabel}</small></div><b>{money(item.price)}</b><button onClick={() => setCart((items) => items.filter((entry) => entry.id !== item.id))} aria-label={`Remove ${item.title}`}><X size={16}/></button></div>)}</div><div className="cart-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p className="cart-notice">Secure checkout is designed for USD card payments. Card details are entered on the payment provider's hosted checkout — Gift Hub never stores card numbers.</p>{checkoutMessage && <p className="checkout-message" role="alert">{checkoutMessage}</p>}<button className="button-primary full-button" onClick={handleCheckout} disabled={checkoutLoading}>{checkoutLoading ? 'Connecting to checkout...' : 'Checkout with card'}</button><button className="continue-button" onClick={() => document.getElementById('cart-panel')?.close()}>Continue shopping</button></> : <div className="empty-cart"><ShoppingBag size={32}/><p>Your bag is empty.</p><button className="button-primary" onClick={() => document.getElementById('cart-panel')?.close()}>Browse products</button></div>}</dialog>
     </div>
