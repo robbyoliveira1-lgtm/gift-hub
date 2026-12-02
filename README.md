@@ -106,6 +106,9 @@ A sitemap helps Google discover pages, but Google decides independently whether 
 
 ## Security rules
 
+Read [SECURITY.md](./SECURITY.md) for the payment-data separation, account protections, secret handling, and launch checklist.
+
+- Gift Hub does not collect or store full card numbers, expiration dates, or CVC/CVV codes. Customers enter card details only on Stripe-hosted Checkout.
 - Never expose Stripe secret keys or the Supabase service-role key in browser code.
 - Never trust prices or totals sent by the browser; the checkout function reads product prices from the database.
 - Never grant a download from a browser success redirect. A signed Stripe webhook must confirm payment first.
