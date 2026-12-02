@@ -13,7 +13,7 @@ A global, English-language storefront for digital downloads: AI art, 3D assets, 
 - Accounts and database: Supabase Auth + Supabase Postgres.
 - Digital product files: private Supabase Storage bucket.
 
-Stripe hosts the card entry form and processes card payments. Gift Hub does not collect or store card numbers. Supabase stores customer accounts, product records, orders, and download entitlements.
+Stripe hosts the card entry form and processes card payments. Gift Hub does not collect or store card numbers. Supabase Auth stores the login identity and password hash; the public application database stores an opaque customer ID, product records, orders, and download entitlements. The profile table does not duplicate the email.
 
 A Stripe account registered in Brazil currently supports Visa and Mastercard credit cards and international debit cards. Brazilian-issued debit cards and some local card networks are not listed as supported. Verify the methods available to your activated Stripe account before launch. Stripe can process card payments in USD, subject to account eligibility, currency conversion, settlement, and fees.
 
@@ -109,6 +109,8 @@ A sitemap helps Google discover pages, but Google decides independently whether 
 Read [SECURITY.md](./SECURITY.md) for the payment-data separation, account protections, secret handling, and launch checklist.
 
 - Gift Hub does not collect or store full card numbers, expiration dates, or CVC/CVV codes. Customers enter card details only on Stripe-hosted Checkout.
+- Browser password managers may save credentials on the customer's own device or browser account. Supabase Auth still needs the email identity and stores only a bcrypt password hash, never the raw password.
+- The store owner can view email identities in Supabase Dashboard → Authentication → Users. The public `profiles` table does not duplicate those emails.
 - Never expose Stripe secret keys or the Supabase service-role key in browser code.
 - Never trust prices or totals sent by the browser; the checkout function reads product prices from the database.
 - Never grant a download from a browser success redirect. A signed Stripe webhook must confirm payment first.
