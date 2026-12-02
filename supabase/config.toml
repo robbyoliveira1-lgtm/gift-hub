@@ -2,3 +2,6 @@ project_id = "gift-hub"
 
 [functions.stripe-webhook]
 verify_jwt = false
+
+[functions.create-download-link]
+verify_jwt = true
