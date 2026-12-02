@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { categories, products } from './data/products.js';
 
-const money = (value) => value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const money = (value) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
 
 function ProductArt({ art }) {
   return (
@@ -40,17 +40,17 @@ function App() {
 
   return (
     <div className="site-shell">
-      <div className="announcement"><Sparkles size={14} /> SEU UNIVERSO CRIATIVO COMEÇA AQUI <span>—</span> Assets digitais para ideias extraordinárias</div>
+      <div className="announcement"><Sparkles size={14} /> A WORLD OF CREATIVE POSSIBILITIES <span>—</span> Digital assets for extraordinary ideas</div>
       <header className="topbar">
-        <a className="brand" href="#" aria-label="Gift Hub início"><span className="brand-mark"><Gem size={21} /></span><span>gift<span className="brand-accent">hub</span><small>THE DIGITAL GOODS STORE</small></span></a>
+        <a className="brand" href="#" aria-label="Gift Hub home"><span className="brand-mark"><Gem size={21} /></span><span>gift<span className="brand-accent">hub</span><small>THE DIGITAL GOODS STORE</small></span></a>
         <nav className={mobileMenu ? 'nav-links nav-open' : 'nav-links'}>
-          <a href="#catalog" onClick={() => setMobileMenu(false)}>Explorar</a>
-          <a href="#categories" onClick={() => setMobileMenu(false)}>Categorias</a>
-          <a href="#about" onClick={() => setMobileMenu(false)}>Sobre</a>
+          <a href="#catalog" onClick={() => setMobileMenu(false)}>Explore</a>
+          <a href="#categories" onClick={() => setMobileMenu(false)}>Categories</a>
+          <a href="#about" onClick={() => setMobileMenu(false)}>About</a>
         </nav>
         <div className="top-actions">
-          <label className="search-box"><Search size={17} /><input value={search} onChange={(e) => { setSearch(e.target.value); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }); }} placeholder="Buscar assets..." aria-label="Buscar produtos" /></label>
-          <button className="cart-button" onClick={() => document.getElementById('cart-panel')?.showModal()}><ShoppingBag size={17} /><span>Sacola</span><b>{cart.length}</b></button>
+          <label className="search-box"><Search size={17} /><input value={search} onChange={(e) => { setSearch(e.target.value); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }); }} placeholder="Search digital assets..." aria-label="Search products" /></label>
+          <button className="cart-button" onClick={() => document.getElementById('cart-panel')?.showModal()}><ShoppingBag size={17} /><span>Bag</span><b>{cart.length}</b></button>
           <button className="mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Abrir menu">{mobileMenu ? <X /> : <Menu />}</button>
         </div>
       </header>
@@ -59,11 +59,11 @@ function App() {
         <section className="hero">
           <div className="hero-noise" />
           <div className="hero-copy">
-            <div className="eyebrow"><span className="eyebrow-dot" /> MARKETPLACE DE CRIADORES</div>
-            <h1>Ideias incríveis.<br/><span>Assets extraordinários.</span></h1>
-            <p>Descubra recursos digitais, arte criada com IA e assets para seus próximos projetos. Tudo em um só lugar.</p>
-            <div className="hero-buttons"><a className="button-primary" href="#catalog">Explorar coleção <ArrowRight size={17} /></a><a className="button-quiet" href="#about">Conheça a Gift Hub <ArrowUpRight size={16} /></a></div>
-            <div className="hero-proof"><div className="proof-avatars"><i>✦</i><i>◈</i><i>✧</i></div><span><strong>Feito para criadores</strong><br/>Recursos para tirar ideias do papel</span></div>
+            <div className="eyebrow"><span className="eyebrow-dot" /> THE DIGITAL MARKETPLACE</div>
+            <h1>Creative ideas.<br/><span>Extraordinary assets.</span></h1>
+            <p>Discover digital resources, AI-generated art, and creative assets for your next project — all in one place.</p>
+            <div className="hero-buttons"><a className="button-primary" href="#catalog">Explore collection <ArrowRight size={17} /></a><a className="button-quiet" href="#about">About Gift Hub <ArrowUpRight size={16} /></a></div>
+            <div className="hero-proof"><div className="proof-avatars"><i>✦</i><i>◈</i><i>✧</i></div><span><strong>Made for creators worldwide</strong><br/>USD pricing • Card payments only</span></div>
           </div>
           <div className="hero-visual" aria-label="Arte digital abstrata decorativa">
             <div className="hero-orbit orbit-a" /><div className="hero-orbit orbit-b" />
@@ -74,39 +74,39 @@ function App() {
         </section>
 
         <section className="category-strip" id="categories">
-          <div className="section-kicker">EXPLORE POR UNIVERSO</div>
+          <div className="section-kicker">EXPLORE BY CATEGORY</div>
           <div className="category-list">
-            <button onClick={() => {setActiveCategory('ai');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon purple"><ImageIcon /></span><span>Arte com IA<small>Imagens e wallpapers</small></span><ArrowUpRight size={16}/></button>
-            <button onClick={() => {setActiveCategory('3d');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon blue"><Layers3 /></span><span>Assets 3D<small>Modelos e cenários</small></span><ArrowUpRight size={16}/></button>
-            <button onClick={() => {setActiveCategory('roblox');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon pink"><Gamepad2 /></span><span>Roblox<small>Crie experiências</small></span><ArrowUpRight size={16}/></button>
-            <button onClick={() => {setActiveCategory('bundles');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon gold"><Gem /></span><span>Combos<small>Mais por menos</small></span><ArrowUpRight size={16}/></button>
+            <button onClick={() => {setActiveCategory('ai');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon purple"><ImageIcon /></span><span>AI Art<small>Images & wallpapers</small></span><ArrowUpRight size={16}/></button>
+            <button onClick={() => {setActiveCategory('3d');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon blue"><Layers3 /></span><span>3D Assets<small>Models & environments</small></span><ArrowUpRight size={16}/></button>
+            <button onClick={() => {setActiveCategory('roblox');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon pink"><Gamepad2 /></span><span>Roblox<small>Build experiences</small></span><ArrowUpRight size={16}/></button>
+            <button onClick={() => {setActiveCategory('bundles');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon gold"><Gem /></span><span>Bundles<small>More value in one pack</small></span><ArrowUpRight size={16}/></button>
           </div>
         </section>
 
         <section className="catalog section-wrap" id="catalog">
-          <div className="catalog-heading"><div><div className="section-kicker">CURADORIA GIFT HUB</div><h2>Encontre sua próxima <span>inspiração.</span></h2><p>Recursos selecionados para transformar seus projetos.</p></div><a className="view-all" href="#catalog" onClick={() => {setActiveCategory('all');setSearch('');}}>Ver coleção completa <ArrowUpRight size={16}/></a></div>
+          <div className="catalog-heading"><div><div className="section-kicker">THE GIFT HUB COLLECTION</div><h2>Find your next <span>inspiration.</span></h2><p>Curated digital goods to bring your projects to life.</p></div><a className="view-all" href="#catalog" onClick={() => {setActiveCategory('all');setSearch('');}}>View full collection <ArrowUpRight size={16}/></a></div>
           <div className="filter-row">
             <div className="filter-tabs">{categories.map((category) => <button key={category.id} className={activeCategory === category.id ? 'active' : ''} onClick={() => setActiveCategory(category.id)}>{category.label}</button>)}</div>
-            <span className="result-count">{filteredProducts.length} PRODUTOS</span>
+            <span className="result-count">{filteredProducts.length} PRODUCTS</span>
           </div>
           {filteredProducts.length ? <div className="product-grid">{filteredProducts.map((product) => <article className="product-card" key={product.id}>
-            <button className="product-image-button" onClick={() => setSelectedProduct(product)} aria-label={`Ver ${product.title}`}><ProductArt art={product.art}/>{product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Ver detalhes <ArrowUpRight size={14}/></span></button>
-            <div className="product-meta"><span>{product.categoryLabel}</span><span className="rating"><Star size={12} fill="currentColor"/> NOVO</span></div>
+            <button className="product-image-button" onClick={() => setSelectedProduct(product)} aria-label={`Ver ${product.title}`}><ProductArt art={product.art}/>{product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Quick view <ArrowUpRight size={14}/></span></button>
+            <div className="product-meta"><span>{product.categoryLabel}</span><span className="rating"><Star size={12} fill="currentColor"/> NEW</span></div>
             <button className="product-title" onClick={() => setSelectedProduct(product)}>{product.title}</button><p>{product.description}</p>
             <div className="product-bottom"><div><strong>{money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={() => addToCart(product)} aria-label={`Adicionar ${product.title} à sacola`}><ShoppingBag size={17}/></button></div>
-          </article>)}</div> : <div className="empty-state">Nenhum produto encontrado. Tente outra busca ou categoria.</div>}
+          </article>)}</div> : <div className="empty-state">No products found. Try another search or category.</div>}
         </section>
 
-        <section className="creator-banner" id="about"><div className="banner-decoration">✳</div><div className="banner-content"><div className="section-kicker">PARA QUEM CRIA</div><h2>Seu próximo grande projeto<br/>merece <span>bons recursos.</span></h2><p>A Gift Hub reúne ferramentas e criações digitais para dar mais possibilidades à sua imaginação.</p><a className="button-primary" href="#catalog">Descobrir produtos <ArrowRight size={17}/></a></div><div className="banner-side"><div className="banner-stat"><strong>01</strong><span>Um só lugar<br/>para criar</span></div><div className="banner-stat"><strong>∞</strong><span>Possibilidades<br/>para explorar</span></div></div></section>
+        <section className="creator-banner" id="about"><div className="banner-decoration">✳</div><div className="banner-content"><div className="section-kicker">MADE FOR CREATORS</div><h2>Your next big project<br/>deserves <span>great resources.</span></h2><p>Gift Hub brings together digital tools and creative resources to expand what you can make.</p><a className="button-primary" href="#catalog">Discover products <ArrowRight size={17}/></a></div><div className="banner-side"><div className="banner-stat"><strong>01</strong><span>One place<br/>to create</span></div><div className="banner-stat"><strong>∞</strong><span>Endless ways<br/>to explore</span></div></div></section>
 
-        <section className="trust-row"><div><ShieldCheck/><span><strong>Compra com clareza</strong><small>Informações transparentes sobre cada item</small></span></div><div><Download/><span><strong>Produtos digitais</strong><small>Arquivos preparados para download</small></span></div><div><WandSparkles/><span><strong>Feito para criar</strong><small>Inspiração para projetos autorais</small></span></div></section>
+        <section className="trust-row"><div><ShieldCheck/><span><strong>Clear product details</strong><small>Know exactly what each product includes</small></span></div><div><Download/><span><strong>Digital products</strong><small>Digital files, ready to download</small></span></div><div><WandSparkles/><span><strong>Built for creators</strong><small>Resources for original projects</small></span></div></section>
       </main>
 
-      <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>gift<span className="brand-accent">hub</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Gift Hub. Criatividade sem limites.</span><a href="#catalog">Voltar ao topo ↑</a></footer>
+      <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>gift<span className="brand-accent">hub</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Gift Hub. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
 
-      {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Fechar"><X/></button><ProductArt art={selectedProduct.art}/><div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{money(selectedProduct.price)}</div><button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Adicionar à sacola <ShoppingBag size={17}/></button></div></section></div>}
+      {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button><ProductArt art={selectedProduct.art}/><div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{money(selectedProduct.price)}</div><button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button></div></section></div>}
 
-      <dialog className="cart-dialog" id="cart-panel"><div className="cart-head"><div><span className="section-kicker">GIFT HUB</span><h2>Sua sacola</h2></div><button className="modal-close" onClick={() => document.getElementById('cart-panel')?.close()}><X/></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <div className="cart-item" key={item.id}><div><strong>{item.title}</strong><small>{item.categoryLabel}</small></div><b>{money(item.price)}</b><button onClick={() => setCart((items) => items.filter((entry) => entry.id !== item.id))} aria-label={`Remover ${item.title}`}><X size={16}/></button></div>)}</div><div className="cart-total"><span>Total demonstrativo</span><strong>{money(cartTotal)}</strong></div><p className="cart-notice">Esta é uma sacola demonstrativa. O checkout e o processamento de pagamentos ainda não estão conectados.</p><button className="button-primary full-button" onClick={() => document.getElementById('cart-panel')?.close()}>Continuar explorando</button></> : <div className="empty-cart"><ShoppingBag size={32}/><p>Sua sacola está vazia.</p><button className="button-primary" onClick={() => document.getElementById('cart-panel')?.close()}>Explorar produtos</button></div>}</dialog>
+      <dialog className="cart-dialog" id="cart-panel"><div className="cart-head"><div><span className="section-kicker">GIFT HUB</span><h2>Your bag</h2></div><button className="modal-close" onClick={() => document.getElementById('cart-panel')?.close()}><X/></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <div className="cart-item" key={item.id}><div><strong>{item.title}</strong><small>{item.categoryLabel}</small></div><b>{money(item.price)}</b><button onClick={() => setCart((items) => items.filter((entry) => entry.id !== item.id))} aria-label={`Remover ${item.title}`}><X size={16}/></button></div>)}</div><div className="cart-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p className="cart-notice">Preview only. Card checkout is not connected yet, and no payments can be processed.</p><button className="button-primary full-button" onClick={() => document.getElementById('cart-panel')?.close()}>Continue exploring</button></> : <div className="empty-cart"><ShoppingBag size={32}/><p>Your bag is empty.</p><button className="button-primary" onClick={() => document.getElementById('cart-panel')?.close()}>Browse products</button></div>}</dialog>
     </div>
   );
 }
