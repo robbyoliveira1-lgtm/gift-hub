@@ -1,26 +1,44 @@
 # Gift Hub
 
-A global digital marketplace concept for AI art, 3D assets, Roblox creator resources, and digital bundles.
+A global, English-language storefront for digital downloads: AI art, 3D assets, Roblox creator resources, and creative bundles.
 
-## Store direction
+## Business and checkout model
 
-- **Audience:** global / international
-- **Primary storefront language:** English
-- **Catalog currency:** USD ($)
-- **Payment policy:** card payments only
-- **Products:** digital downloads
-- **Visual identity:** dark interface with purple accents
+- Audience: international customers.
+- Store language: English.
+- Catalog and checkout currency: USD.
+- Payment methods: credit/debit cards only.
+- Merchant model in this version: one store owner selling their own digital products.
+- Card processing: Stripe Checkout.
+- Accounts and database: Supabase Auth + Supabase Postgres.
+- Digital product files: private Supabase Storage bucket.
 
-The current catalog uses sample products and sample prices for interface development. They are not live offers.
+Stripe hosts the card entry form and processes card payments. Gift Hub does not collect or store card numbers. Supabase stores customer accounts, product records, orders, and download entitlements.
 
-## Current storefront
+A Stripe account registered in Brazil currently supports Visa and Mastercard credit cards and international debit cards. Brazilian-issued debit cards and some local card networks are not listed as supported. Verify the methods available to your activated Stripe account before launch. Stripe can process card payments in USD, subject to account eligibility, currency conversion, settlement, and fees.
 
-- Responsive English-language storefront.
-- Search and category filters.
-- Product detail modal and local shopping bag.
-- USD price display.
-- Search engine title, description, Open Graph and robots metadata.
-- Sitemap generator for the final production domain.
+## Current project status
+
+Implemented in the repository:
+- Responsive English storefront with USD sample prices.
+- Product search, category filters, detail view, and shopping bag.
+- Supabase browser client configuration.
+- Customer email/password registration and sign-in UI.
+- Database migration for profiles, products, orders, order items, and download entitlements.
+- Row Level Security policies for customer data.
+- Private storage bucket for digital product files.
+- Authenticated Stripe Checkout Edge Function configured for USD and cards only.
+- Signed Stripe webhook that verifies payment events and records paid orders/entitlements.
+- Search-engine metadata, robots file, and sitemap generator.
+
+Not yet completed:
+- Supabase project has not been created or connected to this repository's deployment.
+- Stripe account and live API keys have not been connected.
+- Product records still contain unpublished demo data.
+- Admin dashboard and secure signed-download endpoint/customer library still need to be built.
+- Real product files, descriptions, licenses, support, legal pages, refund process, and production domain must be supplied.
+
+**Do not launch or publish paid products until those remaining items are completed and the complete test purchase flow has passed.**
 
 ## Run locally
 
@@ -28,64 +46,79 @@ Requirements: Node.js 20+ and npm.
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-Create a production build:
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local` after creating a Supabase project. These are browser-facing project settings. Never put service-role or Stripe secret keys in Vite variables.
+
+## Connect Supabase
+
+1. Create a project at [Supabase](https://supabase.com/dashboard).
+2. In the Supabase SQL Editor, run the migration:
+   `supabase/migrations/202612020001_gift_hub_core.sql`.
+3. Copy the project URL and publishable key into `.env.local` for local development and into your hosting provider's environment variables for production.
+4. In Supabase Authentication settings, enable email/password sign-in, configure the production Site URL, and add the local and production redirect URLs.
+5. The migration creates the customer profile trigger and the main tables. Demo products are deliberately unpublished until real assets and terms are ready.
+
+## Connect Stripe
+
+1. Create and verify the merchant account at [Stripe](https://dashboard.stripe.com/).
+2. Add the Stripe secret key as a Supabase Edge Function secret named `STRIPE_SECRET_KEY`.
+3. Set `SITE_URL` to the final HTTPS domain.
+4. Set or confirm the Supabase function secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY`. The service-role key must never be placed in frontend code.
+5. Deploy the two Edge Functions:
+   ```bash
+   supabase login
+   supabase link --project-ref YOUR_PROJECT_REF
+   supabase functions deploy create-checkout-session
+   supabase functions deploy stripe-webhook
+   ```
+6. In Stripe Workbench, register this webhook endpoint:
+   `https://YOUR_PROJECT_REF.supabase.co/functions/v1/stripe-webhook`
+   Subscribe to `checkout.session.completed`.
+7. Copy the webhook signing secret into Supabase Function Secrets as `STRIPE_WEBHOOK_SECRET`.
+8. Test in Stripe test mode first. Only switch to live keys after successful end-to-end tests.
+
+The checkout function reads current product prices from Supabase (not from the browser), enforces USD, and explicitly requests the `card` payment method. Stripe confirms the payment asynchronously through a signed webhook. The webhook then records the order and grants a database entitlement.
+
+## Product catalog
+
+The migration inserts six demo rows with `is_published = false`. Replace each title, description, price, file path, and license with real values. Upload product files to the private `product-files` bucket. Set `is_published = true` only after the product is complete and deliverable.
+
+Prices are stored as integer cents: `1499` means US$14.99.
+
+## Google Search indexing
+
+1. Deploy the website to a public HTTPS domain with crawlable product pages.
+2. Generate the sitemap using the final domain:
+   ```bash
+   npm run sitemap -- https://your-real-domain.com
+   ```
+3. Commit and deploy `public/sitemap.xml` and `public/robots.txt`.
+4. Verify the domain in [Google Search Console](https://search.google.com/search-console) and submit the sitemap.
+5. Publish unique English product descriptions, descriptive image alt text, canonical URLs, and structured product data.
+
+A sitemap helps Google discover pages, but Google decides independently whether and when to crawl, index, or rank them. Indexing and ranking are never guaranteed.
+
+## Security rules
+
+- Never expose Stripe secret keys or the Supabase service-role key in browser code.
+- Never trust prices or totals sent by the browser; the checkout function reads product prices from the database.
+- Never grant a download from a browser success redirect. A signed Stripe webhook must confirm payment first.
+- Keep product files in the private storage bucket and issue expiring signed download URLs only after checking the user's entitlement.
+- Keep row-level security enabled on every customer/order table.
+
+## Tax, refunds, and business obligations
+
+Stripe is the payment processor, not automatically the reseller or merchant of record. The store owner remains responsible for determining and meeting tax, consumer protection, refund, privacy, and digital-goods obligations in the countries where the store sells. Obtain qualified accounting/legal advice before international launch.
+
+## Build
 
 ```bash
 npm run build
 npm run preview
 ```
-
-## Google indexing and SEO
-
-1. Deploy the site to a public HTTPS domain.
-2. Generate the sitemap using the final domain:
-
-   ```bash
-   npm run sitemap -- https://your-real-domain.com
-   ```
-
-3. Commit and deploy the generated `public/sitemap.xml` and `public/robots.txt`.
-4. Add the verified domain to Google Search Console and submit `https://your-real-domain.com/sitemap.xml`.
-5. Keep product titles, descriptions, file formats, license terms, and images unique and accurate. Add dedicated crawlable product pages before scaling the catalog.
-
-Google decides independently when and whether pages are indexed; metadata and a sitemap help discovery but do not guarantee rankings or indexing.
-
-## Payments — USD and cards only
-
-The storefront currently displays prices in USD, but it does **not** process payments. Production checkout needs a server-side integration and a verified merchant account.
-
-A Brazilian Stripe account can process card payments in USD. Stripe's Brazil documentation currently lists Visa and Mastercard credit cards, plus international debit cards; locally issued debit cards and some other schemes are not listed as supported. Confirm account eligibility, exact card brands, cross-border fees, settlement currency, and payout details directly in the Stripe Dashboard before launch.
-
-For a basic Stripe Checkout implementation, the server should create sessions with:
-- `mode: "payment"`
-- `currency: "usd"`
-- `payment_method_types: ["card"]`
-
-Never create checkout sessions from client-side code, expose secret keys in the browser, or deliver a paid file based only on a frontend success screen. Verify signed payment webhooks on the server, then issue a protected download link.
-
-**Tax note:** standard Stripe Payments does not automatically make the store a merchant of record. The business owner remains responsible for applicable tax, consumer, refund, and digital-goods obligations in the countries where it sells unless a separate service contract explicitly covers them. Stripe Managed Payments is a separate product with country eligibility restrictions; do not assume a Brazil-based business can use it.
-
-Lemon Squeezy is not a sensible new-store dependency as of December 2, 2026: it has closed new seller sign-ups and says it will stop processing transactions on March 31, 2027.
-
-## Next implementation milestones
-
-1. Replace the sample catalog with real products and approved product artwork.
-2. Choose and verify the payment provider for the business entity and USD card processing.
-3. Build the secure backend, product database, order records, and admin dashboard.
-4. Implement card-only USD checkout and signed payment webhooks.
-5. Add protected file delivery, order emails, refunds, and customer support workflows.
-6. Publish Terms of Service, Privacy Policy, Refund Policy, and product-specific license terms.
-7. Add individual product pages, structured product data, canonical URLs, and a complete sitemap.
-
-## Security
-
-- Keep all API secrets in server-side environment variables.
-- Validate prices and product IDs on the server; never trust totals submitted by the browser.
-- Validate payment webhooks before marking orders as paid.
-- Store paid files outside public static directories and issue expiring download links.
 
 ## License
 
