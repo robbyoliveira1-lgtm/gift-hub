@@ -89,7 +89,6 @@ Deno.serve(async (req) => {
       mode: "payment",
       payment_method_types: ["card"],
       line_items: lineItems,
-      customer_email: authData.user.email,
       client_reference_id: authData.user.id,
       metadata: {
         user_id: authData.user.id,
