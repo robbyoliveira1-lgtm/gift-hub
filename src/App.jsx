@@ -4,7 +4,7 @@ import {
   Gamepad2, Gem, Image as ImageIcon, Layers3, Menu, Search,
   ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X
 } from 'lucide-react';
-import { categories, products } from './data/products.js';
+import { categories } from './data/products.js';
 import AuthModal from './components/AuthModal.jsx';
 import LibraryModal from './components/LibraryModal.jsx';
 import { isSupabaseConfigured, supabase } from './lib/supabase.js';
@@ -31,6 +31,9 @@ function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [cart, setCart] = useState([]);
+  const [catalog, setCatalog] = useState([]);
+  const [catalogLoading, setCatalogLoading] = useState(Boolean(supabase));
+  const [catalogError, setCatalogError] = useState('');
   const [user, setUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
@@ -46,11 +49,33 @@ function App() {
     return () => data.subscription.unsubscribe();
   }, []);
 
-  const filteredProducts = useMemo(() => products.filter((product) => {
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    supabase.from('products')
+      .select('id,title,description,category,price_cents,cover_image_url,created_at')
+      .eq('is_published', true)
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) setCatalogError('Não foi possível carregar os produtos.');
+        else setCatalog((data ?? []).map((item) => ({
+          ...item,
+          price: item.price_cents / 100,
+          categoryLabel: categories.find((category) => category.id === item.category)?.label?.toUpperCase() ?? item.category.toUpperCase(),
+          art: 'icons',
+          format: 'Produto digital'
+        })));
+        setCatalogLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
+
+  const filteredProducts = useMemo(() => catalog.filter((product) => {
     const matchesCategory = activeCategory === 'all' || product.category === activeCategory;
     const matchesSearch = `${product.title} ${product.description} ${product.categoryLabel}`.toLowerCase().includes(search.toLowerCase());
     return matchesCategory && matchesSearch;
-  }), [activeCategory, search]);
+  }), [activeCategory, search, catalog]);
 
   const addToCart = (product) => setCart((items) => items.some((item) => item.id === product.id) ? items : [...items, product]);
   const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
@@ -143,12 +168,13 @@ function App() {
             <div className="filter-tabs">{categories.map((category) => <button key={category.id} className={activeCategory === category.id ? 'active' : ''} onClick={() => setActiveCategory(category.id)}>{category.label}</button>)}</div>
             <span className="result-count">{filteredProducts.length} PRODUCTS</span>
           </div>
-          {filteredProducts.length ? <div className="product-grid">{filteredProducts.map((product) => <article className="product-card" key={product.id}>
-            <button className="product-image-button" onClick={() => setSelectedProduct(product)} aria-label={`Ver ${product.title}`}><ProductArt art={product.art}/>{product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Quick view <ArrowUpRight size={14}/></span></button>
+          {catalogError && <p className="auth-error" role="alert">{catalogError}</p>}
+          {catalogLoading ? <div className="empty-state">Carregando produtos...</div> : filteredProducts.length ? <div className="product-grid">{filteredProducts.map((product) => <article className="product-card" key={product.id}>
+            <button className="product-image-button" onClick={() => setSelectedProduct(product)} aria-label={`Ver ${product.title}`}>{product.cover_image_url ? <img className="product-cover" src={product.cover_image_url} alt={product.title} loading="lazy" /> : <ProductArt art={product.art}/>} {product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Quick view <ArrowUpRight size={14}/></span></button>
             <div className="product-meta"><span>{product.categoryLabel}</span><span className="rating"><Star size={12} fill="currentColor"/> NEW</span></div>
             <button className="product-title" onClick={() => setSelectedProduct(product)}>{product.title}</button><p>{product.description}</p>
             <div className="product-bottom"><div><strong>{money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={() => addToCart(product)} aria-label={`Add ${product.title} to bag`}><ShoppingBag size={17}/></button></div>
-          </article>)}</div> : <div className="empty-state">No products found. Try another search or category.</div>}
+          </article>)}</div> : <div className="empty-state">Nenhum produto publicado encontrado. Cadastre seus produtos no Supabase para começar a vender.</div>}
         </section>
 
         <section className="creator-banner" id="about"><div className="banner-decoration">✳</div><div className="banner-content"><div className="section-kicker">MADE FOR CREATORS</div><h2>Your next big project<br/>deserves <span>great resources.</span></h2><p>Gift Hub brings together digital tools and creative resources to expand what you can make.</p><a className="button-primary" href="#catalog">Discover products <ArrowRight size={17}/></a></div><div className="banner-side"><div className="banner-stat"><strong>01</strong><span>One place<br/>to create</span></div><div className="banner-stat"><strong>∞</strong><span>Endless ways<br/>to explore</span></div></div></section>
@@ -158,7 +184,7 @@ function App() {
 
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>gift<span className="brand-accent">hub</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Gift Hub. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
 
-      {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button><ProductArt art={selectedProduct.art}/><div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{money(selectedProduct.price)}</div><button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button></div></section></div>}
+      {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{money(selectedProduct.price)}</div><button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button></div></section></div>}
 
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
       {libraryOpen && user && <LibraryModal user={user} onClose={() => setLibraryOpen(false)} />}
