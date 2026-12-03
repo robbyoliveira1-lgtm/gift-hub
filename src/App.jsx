@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { categories } from './data/products.js';
 import DownloadOptions from './components/DownloadOptions.jsx';
+import AdminModal from './components/AdminModal.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import LibraryModal from './components/LibraryModal.jsx';
 import { isSupabaseConfigured, supabase } from './lib/supabase.js';
@@ -38,6 +39,9 @@ function App() {
   const [user, setUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const [adminOpen,setAdminOpen]=useState(false);
+  const [isAdmin,setIsAdmin]=useState(false);
+  useEffect(()=>{let live=true;setIsAdmin(false);if(user&&supabase)supabase.rpc('is_store_admin').then(({data})=>{if(live)setIsAdmin(data===true)});return()=>{live=false}},[user]);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState('');
 
@@ -129,7 +133,7 @@ function App() {
         </nav>
         <div className="top-actions">
           <label className="search-box"><Search size={17} /><input value={search} onChange={(e) => { setSearch(e.target.value); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }); }} placeholder="Search digital assets..." aria-label="Search products" /></label>
-          {user ? <><button className="account-button" onClick={() => setLibraryOpen(true)}>My Library</button><button className="signout-button" onClick={handleAccountAction}>Sign out</button></> : <button className="account-button" onClick={handleAccountAction}>Sign in</button>}
+          {user ? <>{isAdmin&&<button className="account-button" onClick={()=>setAdminOpen(true)}>Admin</button>}<button className="account-button" onClick={() => setLibraryOpen(true)}>My Library</button><button className="signout-button" onClick={handleAccountAction}>Sign out</button></> : <button className="account-button" onClick={handleAccountAction}>Sign in</button>}
           <button className="cart-button" onClick={() => document.getElementById('cart-panel')?.showModal()}><ShoppingBag size={17} /><span>Bag</span><b>{cart.length}</b></button>
           <button className="mobile-toggle" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Open menu">{mobileMenu ? <X /> : <Menu />}</button>
         </div>
@@ -187,6 +191,7 @@ function App() {
 
       {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{selectedProduct.price === 0 ? "Free" : money(selectedProduct.price)}</div>{selectedProduct.price === 0 ? <DownloadOptions productId={selectedProduct.id}/> : <button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button>}</div></section></div>}
 
+      {adminOpen && isAdmin && <AdminModal onClose={()=>setAdminOpen(false)}/>}
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
       {libraryOpen && user && <LibraryModal user={user} onClose={() => setLibraryOpen(false)} />}
 
