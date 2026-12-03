@@ -22,7 +22,7 @@ Deno.serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
     if (!supabaseUrl || !anonKey || !serviceRoleKey) throw new Error("Download service is not configured.");
 
-    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
     if (!token) return new Response(JSON.stringify({ error: "Sign in to access your purchases." }), { status: 401, headers });
 
     const userClient = createClient(supabaseUrl, anonKey, {
