@@ -30,6 +30,11 @@ function ProductArt({ art }) {
 function App() {
   const [activeCategory, setActiveCategory] = useState('all');
   const [search, setSearch] = useState('');
+  const [theme, setTheme] = useState('all');
+  const [priceFilter, setPriceFilter] = useState('all');
+  const [sort, setSort] = useState('newest');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const themeOf = (p) => /\[Anime\]/i.test(p.description) ? 'anime' : /\[Cars\]/i.test(p.description) ? 'cars' : /\[Landscape\]/i.test(p.description) ? 'landscape' : 'other';
   const [mobileMenu, setMobileMenu] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [cart, setCart] = useState([]);
@@ -69,7 +74,7 @@ function App() {
           price: item.price_cents / 100,
           categoryLabel: categories.find((category) => category.id === item.category)?.label?.toUpperCase() ?? item.category.toUpperCase(),
           art: 'icons',
-          format: item.category === 'ai' ? 'Individual wallpaper · Available formats after purchase' : 'Digital product'
+          format: item.category === 'ai' ? (item.price_cents === 0 ? 'Individual wallpaper · Free download' : 'Individual wallpaper · Available formats after purchase') : 'Digital product'
         })));
         setCatalogLoading(false);
       });
@@ -79,8 +84,8 @@ function App() {
   const filteredProducts = useMemo(() => catalog.filter((product) => {
     const matchesCategory = activeCategory === 'all' || (activeCategory === 'free' ? product.price === 0 : product.category === activeCategory);
     const matchesSearch = `${product.title} ${product.description} ${product.categoryLabel}`.toLowerCase().includes(search.toLowerCase());
-    return matchesCategory && matchesSearch;
-  }), [activeCategory, search, catalog]);
+    return matchesCategory && matchesSearch && (theme === 'all' || themeOf(product) === theme) && (priceFilter === 'all' || (priceFilter === 'free' ? product.price === 0 : product.price > 0));
+  }).sort((a,b) => sort === 'price-low' ? a.price-b.price : sort === 'price-high' ? b.price-a.price : sort === 'az' ? a.title.localeCompare(b.title) : new Date(b.created_at)-new Date(a.created_at)), [activeCategory, search, catalog, theme, priceFilter, sort]);
 
   const addToCart = (product) => setCart((items) => items.some((item) => item.id === product.id) ? items : [...items, product]);
   const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
@@ -128,7 +133,7 @@ function App() {
         <a className="brand" href="#" aria-label="Nexora home"><span className="brand-mark"><Gem size={21} /></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a>
         <nav className={mobileMenu ? 'nav-links nav-open' : 'nav-links'}>
           <a href="#catalog" onClick={() => setMobileMenu(false)}>Explore</a>
-          <a href="#categories" onClick={() => setMobileMenu(false)}>Categories</a><a href="#catalog" onClick={() => {setActiveCategory("free");setSearch("");setMobileMenu(false);}}>Free Downloads</a>
+          <a href="#categories" onClick={() => setMobileMenu(false)}>Categories</a><a href="#catalog" onClick={() => {setActiveCategory("free");setTheme("all");setPriceFilter("all");setSearch("");setMobileMenu(false);}}>Free Downloads</a>
           <a href="#about" onClick={() => setMobileMenu(false)}>About</a>
         </nav>
         <div className="top-actions">
@@ -160,24 +165,31 @@ function App() {
         <section className="category-strip" id="categories">
           <div className="section-kicker">EXPLORE BY CATEGORY</div>
           <div className="category-list">
-            <button onClick={() => {setActiveCategory('ai');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon purple"><ImageIcon /></span><span>Wallpapers<small>Individual digital artworks</small></span><ArrowUpRight size={16}/></button>
-            <button onClick={() => {setActiveCategory('3d');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon blue"><Layers3 /></span><span>3D Assets<small>Models & environments</small></span><ArrowUpRight size={16}/></button>
-            <button onClick={() => {setActiveCategory('roblox');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon pink"><Gamepad2 /></span><span>Roblox<small>Build experiences</small></span><ArrowUpRight size={16}/></button>
-            <button onClick={() => {setActiveCategory('bundles');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon gold"><Gem /></span><span>Bundles<small>More value in one pack</small></span><ArrowUpRight size={16}/></button>
+            <button onClick={() => {setActiveCategory('ai');setTheme('all');setPriceFilter('all');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon purple"><ImageIcon /></span><span>Wallpapers<small>Individual digital artworks</small></span><ArrowUpRight size={16}/></button>
+            <button onClick={() => {setActiveCategory('3d');setTheme('all');setPriceFilter('all');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon blue"><Layers3 /></span><span>3D Assets<small>Models & environments</small></span><ArrowUpRight size={16}/></button>
+            <button onClick={() => {setActiveCategory('roblox');setTheme('all');setPriceFilter('all');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon pink"><Gamepad2 /></span><span>Roblox<small>Build experiences</small></span><ArrowUpRight size={16}/></button>
+            <button onClick={() => {setActiveCategory('bundles');setTheme('all');setPriceFilter('all');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon gold"><Gem /></span><span>Bundles<small>More value in one pack</small></span><ArrowUpRight size={16}/></button>
           </div>
         </section>
 
         <section className="catalog section-wrap" id="catalog">
-          <div className="catalog-heading"><div><div className="section-kicker">THE NEXORA COLLECTION</div><h2>Find your next <span>inspiration.</span></h2><p>Curated digital goods to bring your projects to life.</p></div><a className="view-all" href="#catalog" onClick={() => {setActiveCategory('all');setSearch('');}}>View full collection <ArrowUpRight size={16}/></a></div>
+          <div className="catalog-heading"><div><div className="section-kicker">THE NEXORA COLLECTION</div><h2>Find your next <span>inspiration.</span></h2><p>Curated digital goods to bring your projects to life.</p></div><a className="view-all" href="#catalog" onClick={() => {setActiveCategory('all');setTheme('all');setPriceFilter('all');setSearch('');}}>View full collection <ArrowUpRight size={16}/></a></div>
           <div className="filter-row">
-            <div className="filter-tabs">{categories.map((category) => <button key={category.id} className={activeCategory === category.id ? 'active' : ''} onClick={() => setActiveCategory(category.id)}>{category.label}</button>)}</div>
+            <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',flex:1}}>
+              <label className="search-box" style={{display:'flex',flex:'1 1 180px',maxWidth:340}}><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search wallpapers and assets..." aria-label="Search collection"/></label>
+              <button className="account-button" aria-expanded={filtersOpen} onClick={()=>setFiltersOpen(!filtersOpen)}>Filters{(activeCategory!=='all'||theme!=='all'||priceFilter!=='all'||sort!=='newest')?' •':''} <ChevronDown size={15}/></button>
+            </div>
             <span className="result-count">{filteredProducts.length} PRODUCTS</span>
           </div>
+          {filtersOpen && <div style={{display:'flex',flexWrap:'wrap',gap:12,padding:16,marginBottom:18,border:'1px solid #352945',borderRadius:12,background:'#171320'}}>
+            {[['Category',activeCategory,setActiveCategory,categories.map(c=>[c.id,c.label])],['Theme',theme,setTheme,[['all','All themes'],['anime','Anime'],['cars','Cars'],['landscape','Landscapes'],['other','Other']]],['Price',priceFilter,setPriceFilter,[['all','Any price'],['free','Free'],['paid','Paid']]],['Sort',sort,setSort,[['newest','Newest'],['az','Name A–Z'],['price-low','Lowest price'],['price-high','Highest price']]]].map(([label,value,change,options])=><label key={label} style={{display:'grid',gap:5,flex:'1 1 130px',fontSize:12}}>{label}<select value={value} onChange={e=>change(e.target.value)} style={{background:'#100d18',color:'#eee',padding:9,border:'1px solid #453555',borderRadius:6}}>{options.map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>)}
+            <button className="button-quiet" onClick={()=>{setActiveCategory('all');setTheme('all');setPriceFilter('all');setSort('newest');setSearch('');}}>Reset</button>
+          </div>}
           {catalogError && <p className="auth-error" role="alert">{catalogError}</p>}
           {catalogLoading ? <div className="empty-state">Carregando produtos...</div> : filteredProducts.length ? <div className="product-grid">{filteredProducts.map((product) => <article className="product-card" key={product.id}>
             <button className="product-image-button" onClick={() => setSelectedProduct(product)} aria-label={`Ver ${product.title}`}>{product.cover_image_url ? <img className="product-cover" src={product.cover_image_url} alt={product.title} loading="lazy" /> : <ProductArt art={product.art}/>} {product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Quick view <ArrowUpRight size={14}/></span></button>
             <div className="product-meta"><span>{product.categoryLabel}</span><span className="rating"><Star size={12} fill="currentColor"/> NEW</span></div>
-            <button className="product-title" onClick={() => setSelectedProduct(product)}>{product.title}</button><p>{product.description}</p>
+            <button className="product-title" onClick={() => setSelectedProduct(product)}>{product.title}</button><p>{product.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p>
             <div className="product-bottom"><div><strong>{product.price === 0 ? "Free" : money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={() => product.price === 0 ? setSelectedProduct(product) : addToCart(product)} aria-label={product.price === 0 ? `Download ${product.title}` : `Add ${product.title} to bag`}>{product.price === 0 ? <Download size={17}/> : <ShoppingBag size={17}/>}</button></div>
           </article>)}</div> : <div className="empty-state">No products available in this collection yet.</div>}
         </section>
@@ -189,7 +201,7 @@ function App() {
 
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Nexora. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
 
-      {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{selectedProduct.price === 0 ? "Free" : money(selectedProduct.price)}</div>{selectedProduct.price === 0 ? <DownloadOptions productId={selectedProduct.id}/> : <button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button>}</div></section></div>}
+      {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{selectedProduct.price === 0 ? "Free" : money(selectedProduct.price)}</div>{selectedProduct.price === 0 ? <DownloadOptions productId={selectedProduct.id}/> : <button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button>}</div></section></div>}
 
       {adminOpen && isAdmin && <AdminModal onClose={()=>setAdminOpen(false)}/>}
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
