@@ -50,7 +50,7 @@ export default function AuthModal({ onClose }) {
       <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="modal-close auth-close" onClick={onClose} aria-label="Close sign-in"><X /></button>
         <div className="auth-icon"><LockKeyhole size={22} /></div>
-        <div className="section-kicker">YOUR GIFT HUB ACCOUNT</div>
+        <div className="section-kicker">YOUR NEXORA ACCOUNT</div>
         <h2 id="auth-title">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h2>
         <p className="auth-subtitle">Sign in to manage your purchases and access your digital downloads.</p>
         <form onSubmit={submit} className="auth-form">
