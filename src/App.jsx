@@ -120,7 +120,7 @@ function App() {
     <div className="site-shell">
       <div className="announcement"><Sparkles size={14} /> A WORLD OF CREATIVE POSSIBILITIES <span>—</span> Digital assets for extraordinary ideas</div>
       <header className="topbar">
-        <a className="brand" href="#" aria-label="Gift Hub home"><span className="brand-mark"><Gem size={21} /></span><span>gift<span className="brand-accent">hub</span><small>THE DIGITAL GOODS STORE</small></span></a>
+        <a className="brand" href="#" aria-label="Nexora home"><span className="brand-mark"><Gem size={21} /></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a>
         <nav className={mobileMenu ? 'nav-links nav-open' : 'nav-links'}>
           <a href="#catalog" onClick={() => setMobileMenu(false)}>Explore</a>
           <a href="#categories" onClick={() => setMobileMenu(false)}>Categories</a>
@@ -141,12 +141,12 @@ function App() {
             <div className="eyebrow"><span className="eyebrow-dot" /> THE DIGITAL MARKETPLACE</div>
             <h1>Creative ideas.<br/><span>Extraordinary assets.</span></h1>
             <p>Discover digital resources, AI-generated art, and creative assets for your next project — all in one place.</p>
-            <div className="hero-buttons"><a className="button-primary" href="#catalog">Explore collection <ArrowRight size={17} /></a><a className="button-quiet" href="#about">About Gift Hub <ArrowUpRight size={16} /></a></div>
+            <div className="hero-buttons"><a className="button-primary" href="#catalog">Explore collection <ArrowRight size={17} /></a><a className="button-quiet" href="#about">About Nexora <ArrowUpRight size={16} /></a></div>
             <div className="hero-proof"><div className="proof-avatars"><i>✦</i><i>◈</i><i>✧</i></div><span><strong>Made for creators worldwide</strong><br/>USD pricing • Card payments only</span></div>
           </div>
           <div className="hero-visual" aria-label="Abstract digital artwork">
             <div className="hero-orbit orbit-a" /><div className="hero-orbit orbit-b" />
-            <div className="hero-glass"><div className="glass-top"><span>GIFT HUB / COLLECTION 001</span><Sparkles size={16}/></div><div className="hero-crystal">✧</div><div className="glass-bottom"><span>CREATE<br/>WITHOUT LIMITS</span><b>GH—001</b></div></div>
+            <div className="hero-glass"><div className="glass-top"><span>NEXORA / COLLECTION 001</span><Sparkles size={16}/></div><div className="hero-crystal">✧</div><div className="glass-bottom"><span>CREATE<br/>WITHOUT LIMITS</span><b>NX—001</b></div></div>
             <div className="float-tag tag-top"><WandSparkles size={15}/> AI GENERATED</div><div className="float-tag tag-bottom"><Layers3 size={15}/> DIGITAL ASSETS</div>
           </div>
           <div className="hero-index"><span>01</span> / 04 <div /></div>
@@ -163,7 +163,7 @@ function App() {
         </section>
 
         <section className="catalog section-wrap" id="catalog">
-          <div className="catalog-heading"><div><div className="section-kicker">THE GIFT HUB COLLECTION</div><h2>Find your next <span>inspiration.</span></h2><p>Curated digital goods to bring your projects to life.</p></div><a className="view-all" href="#catalog" onClick={() => {setActiveCategory('all');setSearch('');}}>View full collection <ArrowUpRight size={16}/></a></div>
+          <div className="catalog-heading"><div><div className="section-kicker">THE NEXORA COLLECTION</div><h2>Find your next <span>inspiration.</span></h2><p>Curated digital goods to bring your projects to life.</p></div><a className="view-all" href="#catalog" onClick={() => {setActiveCategory('all');setSearch('');}}>View full collection <ArrowUpRight size={16}/></a></div>
           <div className="filter-row">
             <div className="filter-tabs">{categories.map((category) => <button key={category.id} className={activeCategory === category.id ? 'active' : ''} onClick={() => setActiveCategory(category.id)}>{category.label}</button>)}</div>
             <span className="result-count">{filteredProducts.length} PRODUCTS</span>
@@ -177,19 +177,19 @@ function App() {
           </article>)}</div> : <div className="empty-state">Nenhum produto publicado encontrado. Cadastre seus produtos no Supabase para começar a vender.</div>}
         </section>
 
-        <section className="creator-banner" id="about"><div className="banner-decoration">✳</div><div className="banner-content"><div className="section-kicker">MADE FOR CREATORS</div><h2>Your next big project<br/>deserves <span>great resources.</span></h2><p>Gift Hub brings together digital tools and creative resources to expand what you can make.</p><a className="button-primary" href="#catalog">Discover products <ArrowRight size={17}/></a></div><div className="banner-side"><div className="banner-stat"><strong>01</strong><span>One place<br/>to create</span></div><div className="banner-stat"><strong>∞</strong><span>Endless ways<br/>to explore</span></div></div></section>
+        <section className="creator-banner" id="about"><div className="banner-decoration">✳</div><div className="banner-content"><div className="section-kicker">MADE FOR CREATORS</div><h2>Your next big project<br/>deserves <span>great resources.</span></h2><p>Nexora brings together digital tools and creative resources to expand what you can make.</p><a className="button-primary" href="#catalog">Discover products <ArrowRight size={17}/></a></div><div className="banner-side"><div className="banner-stat"><strong>01</strong><span>One place<br/>to create</span></div><div className="banner-stat"><strong>∞</strong><span>Endless ways<br/>to explore</span></div></div></section>
 
         <section className="trust-row"><div><ShieldCheck/><span><strong>Clear product details</strong><small>Know exactly what each product includes</small></span></div><div><Download/><span><strong>Digital products</strong><small>Digital files, ready to download</small></span></div><div><WandSparkles/><span><strong>Built for creators</strong><small>Resources for original projects</small></span></div></section>
       </main>
 
-      <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>gift<span className="brand-accent">hub</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Gift Hub. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
+      <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Nexora. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
 
       {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{money(selectedProduct.price)}</div><button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button></div></section></div>}
 
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
       {libraryOpen && user && <LibraryModal user={user} onClose={() => setLibraryOpen(false)} />}
 
-      <dialog className="cart-dialog" id="cart-panel"><div className="cart-head"><div><span className="section-kicker">GIFT HUB</span><h2>Your bag</h2></div><button className="modal-close" onClick={() => document.getElementById('cart-panel')?.close()}><X/></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <div className="cart-item" key={item.id}><div><strong>{item.title}</strong><small>{item.categoryLabel}</small></div><b>{money(item.price)}</b><button onClick={() => setCart((items) => items.filter((entry) => entry.id !== item.id))} aria-label={`Remove ${item.title}`}><X size={16}/></button></div>)}</div><div className="cart-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p className="cart-notice">Secure checkout is designed for USD card payments. Card details are entered on the payment provider's hosted checkout — Gift Hub never stores card numbers.</p>{checkoutMessage && <p className="checkout-message" role="alert">{checkoutMessage}</p>}<button className="button-primary full-button" onClick={handleCheckout} disabled={checkoutLoading}>{checkoutLoading ? 'Connecting to checkout...' : 'Checkout with card'}</button><button className="continue-button" onClick={() => document.getElementById('cart-panel')?.close()}>Continue shopping</button></> : <div className="empty-cart"><ShoppingBag size={32}/><p>Your bag is empty.</p><button className="button-primary" onClick={() => document.getElementById('cart-panel')?.close()}>Browse products</button></div>}</dialog>
+      <dialog className="cart-dialog" id="cart-panel"><div className="cart-head"><div><span className="section-kicker">NEXORA</span><h2>Your bag</h2></div><button className="modal-close" onClick={() => document.getElementById('cart-panel')?.close()}><X/></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <div className="cart-item" key={item.id}><div><strong>{item.title}</strong><small>{item.categoryLabel}</small></div><b>{money(item.price)}</b><button onClick={() => setCart((items) => items.filter((entry) => entry.id !== item.id))} aria-label={`Remove ${item.title}`}><X size={16}/></button></div>)}</div><div className="cart-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p className="cart-notice">Secure checkout is designed for USD card payments. Card details are entered on the payment provider's hosted checkout — Nexora never stores card numbers.</p>{checkoutMessage && <p className="checkout-message" role="alert">{checkoutMessage}</p>}<button className="button-primary full-button" onClick={handleCheckout} disabled={checkoutLoading}>{checkoutLoading ? 'Connecting to checkout...' : 'Checkout with card'}</button><button className="continue-button" onClick={() => document.getElementById('cart-panel')?.close()}>Continue shopping</button></> : <div className="empty-cart"><ShoppingBag size={32}/><p>Your bag is empty.</p><button className="button-primary" onClick={() => document.getElementById('cart-panel')?.close()}>Browse products</button></div>}</dialog>
     </div>
   );
 }
