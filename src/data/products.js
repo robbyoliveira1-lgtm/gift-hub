@@ -1,6 +1,7 @@
 export const categories = [
   { id: 'all', label: 'All products' },
-  { id: 'ai', label: 'AI Art' },
+  { id: 'free', label: 'Free Downloads' },
+  { id: 'ai', label: 'Wallpapers' },
   { id: '3d', label: '3D Assets' },
   { id: 'roblox', label: 'Roblox' },
   { id: 'bundles', label: 'Bundles' }
