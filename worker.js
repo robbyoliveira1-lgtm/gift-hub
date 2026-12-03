@@ -1,4 +1,6 @@
 // Nexora: stream authorized downloads from private R2, never expose its URL.
+import { featuredWallpaper, previewWallpapers } from './src/wallpaperRelease.js';
+
 const sizes = new Set(['original','4k','fhd','mobile']);
 const formats = new Set(['original','png','jpg']);
 const fail = (status,message) => Response.json({error:message},{status,headers:{'Cache-Control':'no-store'}});
@@ -54,6 +56,13 @@ export default {
    const authorization=request.headers.get('Authorization');
    const headers={'apikey':env.SUPABASE_PUBLIC_KEY,'Content-Type':'application/json'};
    if(authorization){if(!/^Bearer [^ ]+$/.test(authorization))return fail(401,'Invalid session');headers.Authorization=authorization;}
+   if(productId===featuredWallpaper&&(size!=='fhd'||format!=='jpg'))return fail(403,'This free wallpaper is available in Full HD only');
+   if(previewWallpapers.has(productId)){
+    const products=await fetch(env.SUPABASE_URL+'/rest/v1/products?select=price_cents&id=eq.'+productId,{headers});
+    if(!products.ok)return fail(503,'Authorization unavailable');
+    const [product]=await products.json();
+    if(!(product?.price_cents>0))return fail(403,'This wallpaper is preview only');
+   }
    const result=await fetch(env.SUPABASE_URL+'/rest/v1/rpc/resolve_download',{method:'POST',headers,body:JSON.stringify({p_product:productId,p_size:size,p_format:format})});
    if(!result.ok)return fail(result.status===401?401:503,'Authorization unavailable');
    const key=await result.json();

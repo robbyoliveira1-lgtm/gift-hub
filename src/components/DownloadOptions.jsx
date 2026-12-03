@@ -1,11 +1,109 @@
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import { supabase } from '../lib/supabase.js';
-const sizes={original:'Original — maximum quality','4k':'4K — 3840 × 2160',fhd:'Full HD — 1920 × 1080',mobile:'Mobile — 1080 × 1920'};
-export default function DownloadOptions({productId}){
- const [variants,setVariants]=useState([]),[size,setSize]=useState('original'),[format,setFormat]=useState('original'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[loading,setLoading]=useState(true);
- useEffect(()=>{let live=true; if(!supabase){setLoading(false);return;} supabase.from('product_variants').select('size,format').eq('product_id',productId).then(({data,error})=>{if(!live)return;const list=data??[];setVariants(list);const first=list.find(v=>v.size==='original')??list[0];if(first){setSize(first.size);setFormat(first.format);}if(error)setError('Download options unavailable.');setLoading(false);});return()=>{live=false}},[productId]);
- const formats=variants.filter(v=>v.size===size).map(v=>v.format);
- async function download(){setBusy(true);setError('');try{const {data}=await supabase.auth.getSession();const token=data.session?.access_token;const res=await fetch('/api/download',{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify({productId,size,format})});if(!res.ok)throw Error('Download unavailable or purchase required.');const blob=await res.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=res.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1]??(productId+'-'+size);document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){setError(e.message)}finally{setBusy(false)}}
- return <div className="download-options">{loading?<small>Loading formats…</small>:!variants.length?<small>No files available yet.</small>:<><label>Size<select value={size} onChange={e=>{const s=e.target.value;setSize(s);setFormat(variants.find(v=>v.size===s).format)}}>{[...new Set(variants.map(v=>v.size))].sort((a,b)=>Object.keys(sizes).indexOf(a)-Object.keys(sizes).indexOf(b)).map(s=><option key={s} value={s}>{sizes[s]}</option>)}</select></label><label>Format<select value={format} onChange={e=>setFormat(e.target.value)}>{formats.map(f=><option key={f} value={f}>{f==='original'?'Original file':f.toUpperCase()}</option>)}</select></label><button className="button-primary" disabled={busy} onClick={download}><Download size={16}/>{busy?'Preparing…':'Download'}</button></>}{error&&<p role="alert" className="auth-error">{error}</p>}</div>
+import { featuredWallpaper } from '../wallpaperRelease.js';
+
+const sizes = {
+  original: 'Original — maximum quality',
+  '4k': '4K — 3840 × 2160',
+  fhd: 'Full HD — 1920 × 1080',
+  hd: 'HD — 1280 × 720',
+  mobile: 'Mobile — 1080 × 1920'
+};
+
+async function convertHd(source, format) {
+  const bitmap = await createImageBitmap(source);
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280;
+  canvas.height = 720;
+  try {
+    const context = canvas.getContext('2d');
+    if (!context || bitmap.width !== 1920 || bitmap.height !== 1080) {
+      throw new Error('The Full HD source image is unavailable.');
+    }
+    context.imageSmoothingQuality = 'high';
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  } finally {
+    bitmap.close();
+  }
+  const mime = format === 'png' ? 'image/png' : 'image/jpeg';
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, 0.95));
+  if (!blob || blob.type !== mime) throw new Error('Image conversion failed.');
+  return blob;
+}
+
+export default function DownloadOptions({ productId }) {
+  const free = productId === featuredWallpaper;
+  const [variants, setVariants] = useState([]);
+  const [selection, setSelection] = useState({ size: 'original', format: 'original' });
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(!free);
+  const { size, format } = free ? { size: 'fhd', format: 'jpg' } : selection;
+
+  useEffect(() => {
+    if (free || !supabase) return;
+    let active = true;
+    supabase.from('product_variants').select('size,format').eq('product_id', productId)
+      .then(({ data, error }) => {
+        if (!active) return;
+        const list = data ?? [];
+        const canConvert = list.some(item => item.size === 'fhd' && item.format === 'png');
+        setVariants(canConvert ? [...list, { size: 'hd', format: 'jpg' }, { size: 'hd', format: 'png' }] : list);
+        const first = list.find(item => item.size === 'original') ?? list[0];
+        if (first) setSelection(first);
+        if (error) setError('Download options unavailable.');
+        setLoading(false);
+      });
+    return () => { active = false; };
+  }, [free, productId]);
+
+  async function download() {
+    setBusy(true);
+    setError('');
+    try {
+      const token = free ? undefined : (await supabase.auth.getSession()).data.session?.access_token;
+      const convert = size === 'hd';
+      const response = await fetch('/api/download', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+        body: JSON.stringify({ productId, size: convert ? 'fhd' : size, format: convert ? 'png' : format })
+      });
+      if (!response.ok) throw new Error('Download unavailable or purchase required.');
+      const source = await response.blob();
+      const blob = convert ? await convertHd(source, format) : source;
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = convert ? productId + '-1280x720.' + format :
+        response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/)?.[1] ?? productId + '-' + size;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (error) {
+      setError(error.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const formats = variants.filter(item => item.size === size);
+  return <div className="download-options">
+    {free ? <small>Full HD · 1920 × 1080 · JPG</small> :
+      loading ? <small>Loading formats…</small> :
+      variants.length === 0 ? <small>No files available yet.</small> : <>
+        <label>Size<select value={size} disabled={busy} onChange={event => setSelection(variants.find(item => item.size === event.target.value))}>
+          {Object.keys(sizes).filter(option => variants.some(item => item.size === option))
+            .map(option => <option key={option} value={option}>{sizes[option]}</option>)}
+        </select></label>
+        <label>Format<select value={format} disabled={busy} onChange={event => setSelection({ size, format: event.target.value })}>
+          {formats.map(item => <option key={item.format} value={item.format}>{item.format === 'original' ? 'Original file' : item.format.toUpperCase()}</option>)}
+        </select></label>
+      </>}
+    {(free || variants.length > 0) && <button className="button-primary" disabled={busy} onClick={download}>
+      <Download size={16}/>{busy ? 'Preparing…' : 'Download'}
+    </button>}
+    {error && <p role="alert" className="auth-error">{error}</p>}
+  </div>;
 }
