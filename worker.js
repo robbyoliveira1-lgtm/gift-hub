@@ -5,6 +5,42 @@ const fail = (status,message) => Response.json({error:message},{status,headers:{
 export default {
  async fetch(request,env) {
   const url=new URL(request.url);
+  if(url.pathname.startsWith('/api/preview/')){
+   if(request.method!=='GET')return fail(405,'Method not allowed');
+   const m=url.pathname.match(/^\/api\/preview\/([a-z0-9-]{2,80})\/([a-f0-9-]{36})\.jpg$/);
+   if(!m)return fail(404,'Not found');
+   const file=await env.PRODUCTS.get('previews/'+m[1]+'/'+m[2]+'.jpg');
+   return file?new Response(file.body,{headers:{'Content-Type':'image/jpeg','Cache-Control':'public, max-age=86400','X-Content-Type-Options':'nosniff'}}):fail(404,'Not found');
+  }
+  if(url.pathname==='/api/admin/upload'){
+   if(request.method!=='POST')return fail(405,'Method not allowed');
+   if(request.headers.get('Origin')!==url.origin)return fail(403,'Forbidden');
+   const authorization=request.headers.get('Authorization');
+   if(!authorization)return fail(401,'Sign in');
+   const headers={'apikey':env.SUPABASE_PUBLIC_KEY,Authorization:authorization,'Content-Type':'application/json'};
+   const rpc=(name,body)=>fetch(env.SUPABASE_URL+'/rest/v1/rpc/'+name,{method:'POST',headers,body:JSON.stringify(body)});
+   try{
+    const auth=await rpc('is_store_admin',{});
+    if(!auth.ok||await auth.json()!==true)return fail(403,'Administrator required');
+    const product=url.searchParams.get('product'),size=url.searchParams.get('size'),format=url.searchParams.get('format'),ext=url.searchParams.get('ext');
+    if(!/^[a-z0-9-]{2,80}$/.test(product||'')||!['png','jpg','webp'].includes(ext))return fail(400,'Invalid selection');
+    const preview=size==='preview';
+    if(preview?ext!=='jpg':(!sizes.has(size)||!formats.has(format)||(size==='original')!==(format==='original')||(format!=='original'&&format!==ext)))return fail(400,'Invalid variant');
+    const limit=preview?500000:20000000;
+    const length=Number(request.headers.get('Content-Length'));
+    if(length>limit)return fail(413,'File too large');
+    const bytes=new Uint8Array(await request.arrayBuffer());
+    if(!bytes.length||bytes.length>limit)return fail(413,'File too large');
+    const valid=ext==='png'?bytes[0]===137&&bytes[1]===80&&bytes[2]===78&&bytes[3]===71:ext==='jpg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:bytes[0]===82&&bytes[1]===73&&bytes[2]===70&&bytes[3]===70&&bytes[8]===87&&bytes[9]===69&&bytes[10]===66&&bytes[11]===80;
+    if(!valid)return fail(400,'Invalid image');
+    const key=(preview?'previews/':'private/')+product+'/'+crypto.randomUUID()+'.'+ext;
+    await env.PRODUCTS.put(key,bytes);
+    if(preview)return Response.json({url:'/api/preview/'+key.slice('previews/'.length)});
+    const saved=await rpc('admin_register_variant',{p_product:product,p_size:size,p_format:format,p_key:key});
+    if(!saved.ok){await env.PRODUCTS.delete(key);return fail(400,'Could not register variant');}
+    return Response.json({ok:true});
+   }catch{return fail(503,'Upload unavailable');}
+  }
   if(url.pathname!=='/api/download'){
    if(url.pathname.startsWith('/api/'))return fail(404,'Not found');
    return env.ASSETS.fetch(request);
