@@ -5,6 +5,7 @@ import {
   ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X
 } from 'lucide-react';
 import { categories } from './data/products.js';
+import DownloadOptions from './components/DownloadOptions.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import LibraryModal from './components/LibraryModal.jsx';
 import { isSupabaseConfigured, supabase } from './lib/supabase.js';
@@ -64,7 +65,7 @@ function App() {
           price: item.price_cents / 100,
           categoryLabel: categories.find((category) => category.id === item.category)?.label?.toUpperCase() ?? item.category.toUpperCase(),
           art: 'icons',
-          format: 'Produto digital'
+          format: item.category === 'ai' ? 'Individual wallpaper · Available formats after purchase' : 'Digital product'
         })));
         setCatalogLoading(false);
       });
@@ -72,7 +73,7 @@ function App() {
   }, []);
 
   const filteredProducts = useMemo(() => catalog.filter((product) => {
-    const matchesCategory = activeCategory === 'all' || product.category === activeCategory;
+    const matchesCategory = activeCategory === 'all' || (activeCategory === 'free' ? product.price === 0 : product.category === activeCategory);
     const matchesSearch = `${product.title} ${product.description} ${product.categoryLabel}`.toLowerCase().includes(search.toLowerCase());
     return matchesCategory && matchesSearch;
   }), [activeCategory, search, catalog]);
@@ -123,7 +124,7 @@ function App() {
         <a className="brand" href="#" aria-label="Nexora home"><span className="brand-mark"><Gem size={21} /></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a>
         <nav className={mobileMenu ? 'nav-links nav-open' : 'nav-links'}>
           <a href="#catalog" onClick={() => setMobileMenu(false)}>Explore</a>
-          <a href="#categories" onClick={() => setMobileMenu(false)}>Categories</a>
+          <a href="#categories" onClick={() => setMobileMenu(false)}>Categories</a><a href="#catalog" onClick={() => {setActiveCategory("free");setSearch("");setMobileMenu(false);}}>Free Downloads</a>
           <a href="#about" onClick={() => setMobileMenu(false)}>About</a>
         </nav>
         <div className="top-actions">
@@ -155,7 +156,7 @@ function App() {
         <section className="category-strip" id="categories">
           <div className="section-kicker">EXPLORE BY CATEGORY</div>
           <div className="category-list">
-            <button onClick={() => {setActiveCategory('ai');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon purple"><ImageIcon /></span><span>AI Art<small>Images & wallpapers</small></span><ArrowUpRight size={16}/></button>
+            <button onClick={() => {setActiveCategory('ai');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon purple"><ImageIcon /></span><span>Wallpapers<small>Individual digital artworks</small></span><ArrowUpRight size={16}/></button>
             <button onClick={() => {setActiveCategory('3d');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon blue"><Layers3 /></span><span>3D Assets<small>Models & environments</small></span><ArrowUpRight size={16}/></button>
             <button onClick={() => {setActiveCategory('roblox');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon pink"><Gamepad2 /></span><span>Roblox<small>Build experiences</small></span><ArrowUpRight size={16}/></button>
             <button onClick={() => {setActiveCategory('bundles');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon gold"><Gem /></span><span>Bundles<small>More value in one pack</small></span><ArrowUpRight size={16}/></button>
@@ -173,8 +174,8 @@ function App() {
             <button className="product-image-button" onClick={() => setSelectedProduct(product)} aria-label={`Ver ${product.title}`}>{product.cover_image_url ? <img className="product-cover" src={product.cover_image_url} alt={product.title} loading="lazy" /> : <ProductArt art={product.art}/>} {product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Quick view <ArrowUpRight size={14}/></span></button>
             <div className="product-meta"><span>{product.categoryLabel}</span><span className="rating"><Star size={12} fill="currentColor"/> NEW</span></div>
             <button className="product-title" onClick={() => setSelectedProduct(product)}>{product.title}</button><p>{product.description}</p>
-            <div className="product-bottom"><div><strong>{money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={() => addToCart(product)} aria-label={`Add ${product.title} to bag`}><ShoppingBag size={17}/></button></div>
-          </article>)}</div> : <div className="empty-state">Nenhum produto publicado encontrado. Cadastre seus produtos no Supabase para começar a vender.</div>}
+            <div className="product-bottom"><div><strong>{product.price === 0 ? "Free" : money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={() => product.price === 0 ? setSelectedProduct(product) : addToCart(product)} aria-label={product.price === 0 ? `Download ${product.title}` : `Add ${product.title} to bag`}>{product.price === 0 ? <Download size={17}/> : <ShoppingBag size={17}/>}</button></div>
+          </article>)}</div> : <div className="empty-state">No products available in this collection yet.</div>}
         </section>
 
         <section className="creator-banner" id="about"><div className="banner-decoration">✳</div><div className="banner-content"><div className="section-kicker">MADE FOR CREATORS</div><h2>Your next big project<br/>deserves <span>great resources.</span></h2><p>Nexora brings together digital tools and creative resources to expand what you can make.</p><a className="button-primary" href="#catalog">Discover products <ArrowRight size={17}/></a></div><div className="banner-side"><div className="banner-stat"><strong>01</strong><span>One place<br/>to create</span></div><div className="banner-stat"><strong>∞</strong><span>Endless ways<br/>to explore</span></div></div></section>
@@ -184,7 +185,7 @@ function App() {
 
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Nexora. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
 
-      {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{money(selectedProduct.price)}</div><button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button></div></section></div>}
+      {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{selectedProduct.price === 0 ? "Free" : money(selectedProduct.price)}</div>{selectedProduct.price === 0 ? <DownloadOptions productId={selectedProduct.id}/> : <button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button>}</div></section></div>}
 
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
       {libraryOpen && user && <LibraryModal user={user} onClose={() => setLibraryOpen(false)} />}
