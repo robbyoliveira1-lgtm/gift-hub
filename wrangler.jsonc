@@ -3,6 +3,21 @@
   "compatibility_date": "2026-11-29",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*"
+    ]
+  },
+  "main": "worker.js",
+  "r2_buckets": [
+    {
+      "binding": "PRODUCTS",
+      "bucket_name": "nexora-products"
+    }
+  ],
+  "vars": {
+    "SUPABASE_URL": "https://khrjbdtlaojpgcbupyyk.supabase.co",
+    "SUPABASE_PUBLIC_KEY": "sb_publishable_4agsXoGyhgqZtj-qR-ocpA_b6DAywdC"
   }
 }
