@@ -30,7 +30,7 @@ async function published(env, id) {
   return (await result.json()).filter(row => isMobileWallpaperId(row.id));
 }
 
-function cleanPreviewTitle(row) { return row.title + ' | 4K Phone Wallpaper | Nexora'; }
+function cleanPreviewTitle(row, edition) { return row.title + (row.price_cents > 0 || edition ? ' | 4K Phone Wallpaper' : ' | Free HD Phone Wallpaper') + ' | Nexora'; }
 function cleanPreviewDescription(row) { return cleanWallpaperDescription(row.description) || 'Discover this portrait wallpaper on Nexora.'; }
 function offer(row, canonical, name) {
   return {'@type':'Offer', name, url:canonical, price:(row.price_cents / 100).toFixed(2), priceCurrency:row.currency.toUpperCase(), availability:'https://schema.org/InStock'};
@@ -80,7 +80,7 @@ export async function serveMobileWallpaperRoute(request, env) {
     if (id && !row) return new Response('Wallpaper not found',{status:404});
     const edition = row && row.price_cents === 0 ? rows.find(x => x.id === id+mobileEditionSuffix && x.category === mobileEditionCategory && x.price_cents > 0) : null;
     const image = previewURL(row?.cover_image_url ?? rows[0]?.cover_image_url);
-    const title = row ? cleanPreviewTitle(row) : siteTitle;
+    const title = row ? cleanPreviewTitle(row,edition) : siteTitle;
     const description = row ? cleanPreviewDescription(row) : siteDescription;
     const schema = row
       ? {'@context':'https://schema.org','@type':'Product',name:row.title,description,sku:id,brand:{'@type':'Brand',name:'Nexora'},
