@@ -1,0 +1,9 @@
+{
+  "name": "bikeobby",
+  "compatibility_date": "2026-12-04",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./public/bike-park-obby",
+    "not_found_handling": "none"
+  }
+}
