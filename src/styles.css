@@ -81,3 +81,6 @@
 .product-purchase-actions .buy-now-button:hover:not(:disabled){color:#fff;background:#302145}
 .product-purchase-actions button:disabled{opacity:.7;cursor:wait}
 .product-purchase-actions+.checkout-message{margin-top:.8rem}
+
+.wallpaper-edition .download-options+.download-options{margin-top:.55rem}
+.wallpaper-edition .download-options .checkout-message{margin:.2rem 0 0}

@@ -31,7 +31,7 @@ async function convertHd(source, format) {
   return blob;
 }
 
-export default function DownloadOptions({ productId, free = false }) {
+export default function DownloadOptions({ productId, free = false, showFreeDetails = true }) {
   const [variants, setVariants] = useState([]);
   const [selection, setSelection] = useState({ size: 'original', format: 'original' });
   const [busy, setBusy] = useState(false);
@@ -92,7 +92,7 @@ export default function DownloadOptions({ productId, free = false }) {
 
   const formats = variants.filter(item => item.size === size);
   return <div className="download-options">
-    {free ? <small>HD · 1280 × 720 · JPG</small> :
+    {free ? (showFreeDetails && <small>HD · 1280 × 720 · JPG</small>) :
       loading ? <small>Loading formats…</small> :
       variants.length === 0 ? <small>No files available yet.</small> : <>
         <label>Size<select value={size} disabled={busy} onChange={event => setSelection(variants.find(item => item.size === event.target.value))}>

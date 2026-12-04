@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { categories } from './data/products.js';
 import DownloadOptions from './components/DownloadOptions.jsx';
+import WallpaperEditionOptions from './components/WallpaperEditionOptions.jsx';
 import { featuredWallpaper } from './wallpaperRelease.js';
 import AdminModal from './components/AdminModal.jsx';
 import AuthModal from './components/AuthModal.jsx';
@@ -108,7 +109,9 @@ function App() {
   }).sort((a,b) => sort === 'price-low' ? a.price-b.price : sort === 'price-high' ? b.price-a.price : sort === 'az' ? a.title.localeCompare(b.title) : new Date(b.created_at)-new Date(a.created_at)), [activeCategory, search, catalog, theme, priceFilter, sort]);
 
   const addToCart = (product) => setCart((items) => items.some((item) => item.id === product.id) ? items : [...items, product]);
-  const fullEdition = catalog.find((product) => product.id === `${featuredWallpaper}-full-edition` && product.price > 0);
+  const fullEdition = selectedProduct?.category === 'ai' && selectedProduct.price === 0
+    ? catalog.find((product) => product.id === selectedProduct.id + '-full-edition' && product.category === 'ai' && product.price > 0)
+    : undefined;
   const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
 
   const handleAccountAction = async () => {
@@ -256,7 +259,25 @@ function App() {
 
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Nexora. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
 
-      {selectedProduct && <div className="modal-backdrop product-preview-backdrop" onClick={closeProduct}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={closeProduct} disabled={checkoutMode === 'direct'} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{selectedProduct.price === 0 ? "Free" : money(selectedProduct.price)}</div>{selectedProduct.price === 0 ? <><DownloadOptions productId={selectedProduct.id} free={selectedProduct.category === 'ai'}/>{selectedProduct.id === featuredWallpaper && fullEdition && <button className="button-quiet" onClick={() => {addToCart(fullEdition);setSelectedProduct(null);document.getElementById('cart-panel')?.showModal();}}>Get full edition · {money(fullEdition.price)}</button>}</> : <><div className="product-purchase-actions"><button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}} disabled={checkoutLoading}>Add to bag <ShoppingBag size={17}/></button>{selectedProduct.category === 'ai' && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}</div>{directCheckoutMessage && <p className="checkout-message" role="alert">{directCheckoutMessage}</p>}</>}</div></section></div>}
+      {selectedProduct && <div className="modal-backdrop product-preview-backdrop" onClick={closeProduct}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={closeProduct} disabled={checkoutMode === 'direct'} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span>{selectedProduct.price === 0 && selectedProduct.category === 'ai' ? <WallpaperEditionOptions
+          key={selectedProduct.id}
+          productId={selectedProduct.id}
+          upgrade={fullEdition}
+          onBuy={buyNow}
+          onSelectionChange={() => setDirectCheckoutMessage('')}
+          checkoutLoading={checkoutLoading}
+          buying={checkoutMode === 'direct'}
+          checkoutMessage={directCheckoutMessage}
+        /> : <>
+          <div className="modal-price">{selectedProduct.price === 0 ? 'Free' : money(selectedProduct.price)}</div>
+          {selectedProduct.price === 0 ? <DownloadOptions key={selectedProduct.id} productId={selectedProduct.id}/> : <>
+            <div className="product-purchase-actions">
+              <button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}} disabled={checkoutLoading}>Add to bag <ShoppingBag size={17}/></button>
+              {selectedProduct.category === 'ai' && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}
+            </div>
+            {directCheckoutMessage && <p className="checkout-message" role="alert">{directCheckoutMessage}</p>}
+          </>}
+        </>}</div></section></div>}
 
       {adminOpen && isAdmin && <AdminModal onClose={()=>setAdminOpen(false)}/>}
       {authOpen && <AuthModal onClose={closeAuth} onAuthenticated={finishAuth} checkoutRequested={Boolean(pendingDirectCheckout.current)} />}
