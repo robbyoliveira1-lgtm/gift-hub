@@ -61,6 +61,7 @@ export default {
    const {productId,size,format}=await request.json();
    if(typeof productId!=='string'||!/^[a-z0-9-]{2,80}$/.test(productId)||!sizes.has(size)||!formats.has(format)||(size==='hd'&&format!=='jpg')||(size==='original')!==(format==='original'))return fail(400,'Invalid selection');
    const authorization=request.headers.get('Authorization');
+   if(isMobileWallpaperId(productId)&&size==='hd'&&!authorization)return fail(401,'Sign in to download');
    const headers={'apikey':env.SUPABASE_PUBLIC_KEY,'Content-Type':'application/json'};
    if(authorization){if(!/^Bearer [^ ]+$/.test(authorization))return fail(401,'Invalid session');headers.Authorization=authorization;}
    if(size!=='hd'&&previewWallpapers.has(productId)){

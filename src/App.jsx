@@ -205,7 +205,7 @@ function App() {
   return (
     <div className="site-shell">
       {galleryPage ? <MobileWallpapers catalog={catalog} loading={catalogLoading} error={catalogError} user={user}
-        onAccount={handleAccountAction} onLibrary={() => setLibraryOpen(true)} buyNow={buyNow}
+        onAccount={handleAccountAction} onDownloadSignIn={() => setAuthOpen(true)} onLibrary={() => setLibraryOpen(true)} buyNow={buyNow}
         busy={checkoutLoading} buying={checkoutMode === 'direct'} checkoutMessage={directCheckoutMessage}
         onSelectionChange={() => setDirectCheckoutMessage('')} authOpen={authOpen} /> : <>
       <div className="announcement"><Sparkles size={14} /> A WORLD OF CREATIVE POSSIBILITIES <span>—</span> Digital assets for extraordinary ideas</div>

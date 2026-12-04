@@ -7,7 +7,7 @@ import './MobileWallpapers.css';
 const money = n => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
 const ratios = ['9 / 15', '9 / 16', '9 / 13', '9 / 17', '9 / 14', '9 / 16', '9 / 14'];
 
-export default function MobileWallpapers({ catalog, loading, error, user, onAccount, onLibrary, buyNow, busy, buying, checkoutMessage, onSelectionChange, authOpen }) {
+export default function MobileWallpapers({ catalog, loading, error, user, onAccount, onDownloadSignIn, onLibrary, buyNow, busy, buying, checkoutMessage, onSelectionChange, authOpen }) {
   const [selectedId, setSelectedId] = useState(() => mobileProductId(window.location.pathname));
   const [search, setSearch] = useState('');
   const [tag, setTag] = useState('All');
@@ -113,7 +113,7 @@ export default function MobileWallpapers({ catalog, loading, error, user, onAcco
           </a>
           {item.price === 0 && <div className="phone-card-download">
             <DownloadOptions productId={item.id} free showFreeDetails={false}
-              buttonLabel="Download HD" buttonAriaLabel={`Download HD JPG: ${item.title}`} />
+              onRequireSignIn={onDownloadSignIn} buttonLabel="Download HD" buttonAriaLabel={`Download HD JPG: ${item.title}`} />
           </div>}
         </li>)}
       </ul> : <p className="phone-notice">No wallpapers found.</p>)}
@@ -125,13 +125,13 @@ export default function MobileWallpapers({ catalog, loading, error, user, onAcco
           <span className="phone-eyebrow">NEXORA WALLPAPERS</span>
           <button type="button" className="phone-icon phone-close" aria-label="Close preview" onClick={close}><X size={21} aria-hidden="true" /></button>
         </div>
-        <WallpaperDetail key={selected.id} item={selected} edition={editions.get(selected.id + mobileEditionSuffix)} buyNow={buyNow} busy={busy} buying={buying} checkoutMessage={checkoutMessage} onSelectionChange={onSelectionChange} />
+        <WallpaperDetail key={selected.id} item={selected} edition={editions.get(selected.id + mobileEditionSuffix)} buyNow={buyNow} busy={busy} buying={buying} checkoutMessage={checkoutMessage} onSelectionChange={onSelectionChange} onDownloadSignIn={onDownloadSignIn} />
       </section>
     </div>}
   </div>;
 }
 
-function WallpaperDetail({ item, edition, buyNow, busy, buying, checkoutMessage, onSelectionChange }) {
+function WallpaperDetail({ item, edition, buyNow, busy, buying, checkoutMessage, onSelectionChange, onDownloadSignIn }) {
   const [quality, setQuality] = useState(item.price === 0 ? 'hd' : '4k');
   const [shareStatus, setShareStatus] = useState('');
   const free = item.price === 0;
@@ -166,7 +166,7 @@ function WallpaperDetail({ item, edition, buyNow, busy, buying, checkoutMessage,
       </div>}
       <small className="phone-dimension">{hd ? 'HD · 720 × 1280 · JPG' : '4K · 2160 × 3840 · JPG'}</small>
       <div className="phone-download">
-        {hd ? <DownloadOptions productId={item.id} free showFreeDetails={false} /> : paid && <button type="button" className="button-primary" onClick={() => buyNow(paid)} disabled={busy}>{buying ? 'Opening checkout…' : 'Buy now · ' + money(paid.price)}</button>}
+        {hd ? <DownloadOptions productId={item.id} free showFreeDetails={false} onRequireSignIn={onDownloadSignIn} /> : paid && <button type="button" className="button-primary" onClick={() => buyNow(paid)} disabled={busy}>{buying ? 'Opening checkout…' : 'Buy now · ' + money(paid.price)}</button>}
       </div>
       {checkoutMessage && <p role="alert" className="auth-error">{checkoutMessage}</p>}
       <small className="phone-note">The download is delivered without the preview watermark.</small>

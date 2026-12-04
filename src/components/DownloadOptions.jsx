@@ -32,7 +32,7 @@ async function convertHd(source, format) {
   return blob;
 }
 
-export default function DownloadOptions({ productId, free = false, showFreeDetails = true, buttonLabel = 'Download', buttonAriaLabel }) {
+export default function DownloadOptions({ productId, free = false, showFreeDetails = true, buttonLabel = 'Download', buttonAriaLabel, onRequireSignIn }) {
   const portrait = isMobileWallpaperId(productId);
   const labels = portrait ? { ...sizes, hd:'HD — 720 × 1280', '4k':'4K — 2160 × 3840' } : sizes;
   const [variants, setVariants] = useState([]);
@@ -67,13 +67,20 @@ export default function DownloadOptions({ productId, free = false, showFreeDetai
     setBusy(true);
     setError('');
     try {
-      const token = free ? undefined : (await supabase.auth.getSession()).data.session?.access_token;
+      const loginRequired = !free || portrait;
+      const session = loginRequired && supabase ? (await supabase.auth.getSession()).data.session : null;
+      const token = session?.access_token;
+      if (free && portrait && (!token || session.user?.is_anonymous)) {
+        if (onRequireSignIn) { onRequireSignIn(); return; }
+        throw new Error('Sign in to download the free HD wallpaper.');
+      }
       const convert = !free && selection.virtual === true;
       const response = await fetch('/api/download', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
         body: JSON.stringify({ productId, size: convert ? 'fhd' : size, format: convert ? 'png' : format })
       });
+      if (free && portrait && response.status === 401 && onRequireSignIn) { onRequireSignIn(); return; }
       if (!response.ok) throw new Error('Download unavailable or purchase required.');
       const source = await response.blob();
       const blob = convert ? await convertHd(source, format) : source;
