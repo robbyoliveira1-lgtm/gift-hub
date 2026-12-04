@@ -6,6 +6,8 @@ import {
   ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X, CreditCard
 } from 'lucide-react';
 import { categories } from './data/products.js';
+import MobileWallpapers from './components/MobileWallpapers.jsx';
+import { isMobileGalleryPath, mobileCollectionCategory, mobileEditionCategory, mobileGalleryPath } from './mobile-wallpaper-routes.js';
 import CardDescription from './components/CardDescription.jsx';
 import DownloadOptions from './components/DownloadOptions.jsx';
 import WallpaperEditionOptions from './components/WallpaperEditionOptions.jsx';
@@ -32,6 +34,7 @@ function ProductArt({ art }) {
 }
 
 function App() {
+  const galleryPage = isMobileGalleryPath(window.location.pathname);
   const [activeCategory, setActiveCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [theme, setTheme] = useState('all');
@@ -114,6 +117,7 @@ function App() {
   }, [catalog, catalogLoading]);
 
   const filteredProducts = useMemo(() => catalog.filter((product) => {
+    if (product.category === mobileCollectionCategory || product.category === mobileEditionCategory) return false;
     const matchesCategory = activeCategory === 'all' || (activeCategory === 'free' ? product.price === 0 : product.category === activeCategory);
     const matchesSearch = `${product.title} ${product.description} ${product.categoryLabel}`.toLowerCase().includes(search.toLowerCase());
     return matchesCategory && matchesSearch && (theme === 'all' || themeOf(product) === theme) && (priceFilter === 'all' || (priceFilter === 'free' ? product.price === 0 : product.price > 0));
@@ -200,13 +204,17 @@ function App() {
 
   return (
     <div className="site-shell">
+      {galleryPage ? <MobileWallpapers catalog={catalog} loading={catalogLoading} error={catalogError} user={user}
+        onAccount={handleAccountAction} onLibrary={() => setLibraryOpen(true)} buyNow={buyNow}
+        busy={checkoutLoading} buying={checkoutMode === 'direct'} checkoutMessage={directCheckoutMessage}
+        onSelectionChange={() => setDirectCheckoutMessage('')} authOpen={authOpen} /> : <>
       <div className="announcement"><Sparkles size={14} /> A WORLD OF CREATIVE POSSIBILITIES <span>—</span> Digital assets for extraordinary ideas</div>
       <header className="topbar">
         <a className="brand" href="#" aria-label="Nexora home"><span className="brand-mark"><Gem size={21} /></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a>
         <nav className={mobileMenu ? 'nav-links nav-open' : 'nav-links'}>
           <a href="#catalog" onClick={() => setMobileMenu(false)}>Explore</a>
           <a href="#categories" onClick={() => setMobileMenu(false)}>Categories</a><a href="#catalog" onClick={() => {setActiveCategory("free");setTheme("all");setPriceFilter("all");setSearch("");setMobileMenu(false);}}>Free Downloads</a>
-          <a href="#about" onClick={() => setMobileMenu(false)}>About</a>
+          <a href={mobileGalleryPath}>Mobile Wallpapers</a><a href="#about" onClick={() => setMobileMenu(false)}>About</a>
         </nav>
         <div className="top-actions">
           <label className="search-box"><Search size={17} /><input value={search} onChange={(e) => setSearch(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' }); } }} placeholder="Search digital assets..." aria-label="Search products" /></label>
@@ -224,6 +232,7 @@ function App() {
             <h1>Creative ideas.<br/><span>Extraordinary assets.</span></h1>
             <p>Discover digital resources, AI-generated art, and creative assets for your next project — all in one place.</p>
             <div className="hero-buttons"><a className="button-primary" href="#catalog">Explore collection <ArrowRight size={17} /></a><a className="button-quiet" href="#about">About Nexora <ArrowUpRight size={16} /></a></div>
+            <a className="phone-gallery-entry" href={mobileGalleryPath}>Explore mobile wallpapers <ArrowUpRight size={15} aria-hidden="true" /></a>
             <div className="hero-proof"><div className="proof-avatars"><i>✦</i><i>◈</i><i>✧</i></div><span><strong>Made for creators worldwide</strong><br/>USD pricing • Card payments only</span></div>
           </div>
           <div className="hero-visual" aria-label="Abstract digital artwork">
@@ -273,7 +282,8 @@ function App() {
 
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Nexora. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
 
-      {selectedProduct && <div className="modal-backdrop product-preview-backdrop" onClick={closeProduct}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={closeProduct} disabled={checkoutMode === 'direct'} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span>{selectedProduct.price === 0 && selectedProduct.category === 'ai' ? <WallpaperEditionOptions
+      </>}
+      {!galleryPage && selectedProduct && <div className="modal-backdrop product-preview-backdrop" onClick={closeProduct}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={closeProduct} disabled={checkoutMode === 'direct'} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span>{selectedProduct.price === 0 && selectedProduct.category === 'ai' ? <WallpaperEditionOptions
           key={selectedProduct.id}
           productId={selectedProduct.id}
           upgrade={fullEdition}

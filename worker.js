@@ -2,6 +2,8 @@
 import { previewWallpapers } from './src/wallpaperRelease.js';
 
 import { hairProductPath } from './src/hairRelease.js';
+import { isMobileGalleryPath, isMobileWallpaperId, mobileSitemapPath } from './src/mobile-wallpaper-routes.js';
+import { serveMobileWallpaperRoute } from './mobile-wallpaper-page.js';
 import { serveHairPage } from './hair-product-page.js';
 
 const sizes = new Set(['original','4k','fhd','hd','mobile']);
@@ -11,6 +13,7 @@ export default {
  async fetch(request,env) {
   const url=new URL(request.url);
   if(url.pathname===hairProductPath || url.pathname===hairProductPath+'/') return serveHairPage(request,env);
+  if(isMobileGalleryPath(url.pathname) || url.pathname===mobileSitemapPath) return serveMobileWallpaperRoute(request,env);
   if(url.pathname.startsWith('/api/preview/')){
    if(request.method!=='GET')return fail(405,'Method not allowed');
    const m=url.pathname.match(/^\/api\/preview\/([a-z0-9-]{2,80})\/([a-f0-9-]{36})\.jpg$/);
@@ -74,7 +77,8 @@ export default {
    if(!file)return fail(404,'File not available');
    const ext=(key.split('.').pop()||'').toLowerCase();
    const safeExt=/^[a-z0-9]{1,8}$/.test(ext)?ext:'bin';
-   const filename=productId+'-'+(size==='hd'?'1280x720':size)+'.'+safeExt;
+   const portrait=isMobileWallpaperId(productId);
+   const filename=productId+'-'+(size==='hd'?(portrait?'720x1280':'1280x720'):size==='4k'&&portrait?'2160x3840':size)+'.'+safeExt;
    return new Response(file.body,{headers:{'Content-Type':size==='hd'?'image/jpeg':'application/octet-stream','Content-Disposition':'attachment; filename="'+filename+'"','Content-Length':String(file.size),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }catch{return fail(503,'Download unavailable');}
  }

@@ -8,7 +8,10 @@
     "run_worker_first": [
       "/api/*",
       "/products/lumiere-twin-ponytail",
-      "/products/lumiere-twin-ponytail/"
+      "/products/lumiere-twin-ponytail/",
+      "/mobile-wallpapers",
+      "/mobile-wallpapers/*",
+      "/sitemap.xml"
     ]
   },
   "main": "worker.js",

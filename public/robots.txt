@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://gift-hub.nexora3d.workers.dev/sitemap.xml

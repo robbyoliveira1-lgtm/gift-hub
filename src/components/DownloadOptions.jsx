@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
+import { isMobileWallpaperId } from '../mobile-wallpaper-routes.js';
 import { supabase } from '../lib/supabase.js';
 
 const sizes = {
@@ -32,6 +33,8 @@ async function convertHd(source, format) {
 }
 
 export default function DownloadOptions({ productId, free = false, showFreeDetails = true }) {
+  const portrait = isMobileWallpaperId(productId);
+  const labels = portrait ? { ...sizes, hd:'HD — 720 × 1280', '4k':'4K — 2160 × 3840' } : sizes;
   const [variants, setVariants] = useState([]);
   const [selection, setSelection] = useState({ size: 'original', format: 'original' });
   const [busy, setBusy] = useState(false);
@@ -46,7 +49,7 @@ export default function DownloadOptions({ productId, free = false, showFreeDetai
       .then(({ data, error }) => {
         if (!active) return;
         const list = data ?? [];
-        const canConvert = list.some(item => item.size === 'fhd' && item.format === 'png');
+        const canConvert = !portrait && list.some(item => item.size === 'fhd' && item.format === 'png');
         const virtualHd = canConvert
           ? ['jpg', 'png'].filter((format) => !list.some((item) => item.size === 'hd' && item.format === format))
             .map((format) => ({ size: 'hd', format, virtual: true }))
@@ -58,7 +61,7 @@ export default function DownloadOptions({ productId, free = false, showFreeDetai
         setLoading(false);
       });
     return () => { active = false; };
-  }, [free, productId]);
+  }, [free, productId, portrait]);
 
   async function download() {
     setBusy(true);
@@ -92,12 +95,12 @@ export default function DownloadOptions({ productId, free = false, showFreeDetai
 
   const formats = variants.filter(item => item.size === size);
   return <div className="download-options">
-    {free ? (showFreeDetails && <small>HD · 1280 × 720 · JPG</small>) :
+    {free ? (showFreeDetails && <small>{portrait ? 'HD · 720 × 1280 · JPG' : 'HD · 1280 × 720 · JPG'}</small>) :
       loading ? <small>Loading formats…</small> :
       variants.length === 0 ? <small>No files available yet.</small> : <>
         <label>Size<select value={size} disabled={busy} onChange={event => setSelection(variants.find(item => item.size === event.target.value))}>
           {Object.keys(sizes).filter(option => variants.some(item => item.size === option))
-            .map(option => <option key={option} value={option}>{sizes[option]}</option>)}
+            .map(option => <option key={option} value={option}>{labels[option]}</option>)}
         </select></label>
         <label>Format<select value={format} disabled={busy} onChange={event => setSelection(formats.find((item) => item.format === event.target.value))}>
           {formats.map(item => <option key={item.format} value={item.format}>{item.format === 'original' ? 'Original file' : item.format.toUpperCase()}</option>)}
