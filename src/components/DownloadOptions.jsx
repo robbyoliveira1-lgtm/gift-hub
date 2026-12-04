@@ -31,7 +31,7 @@ async function convertHd(source, format) {
   return blob;
 }
 
-export default function DownloadOptions({ productId, free = false, showFreeDetails = true }) {
+export default function DownloadOptions({ productId, free = false, showFreeDetails = true, audioAsset = false }) {
   const [variants, setVariants] = useState([]);
   const [selection, setSelection] = useState({ size: 'original', format: 'original' });
   const [busy, setBusy] = useState(false);
@@ -94,7 +94,7 @@ export default function DownloadOptions({ productId, free = false, showFreeDetai
   return <div className="download-options">
     {free ? (showFreeDetails && <small>HD · 1280 × 720 · JPG</small>) :
       loading ? <small>Loading formats…</small> :
-      variants.length === 0 ? <small>No files available yet.</small> : <>
+      variants.length === 0 ? <small>No files available yet.</small> : audioAsset ? <small>WAV · Stereo · 48 kHz / 24-bit</small> : <>
         <label>Size<select value={size} disabled={busy} onChange={event => setSelection(variants.find(item => item.size === event.target.value))}>
           {Object.keys(sizes).filter(option => variants.some(item => item.size === option))
             .map(option => <option key={option} value={option}>{sizes[option]}</option>)}

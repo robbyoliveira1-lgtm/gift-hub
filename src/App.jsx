@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, Check, ChevronDown, Download,
   Gamepad2, Gem, Image as ImageIcon, Layers3, Menu, Search,
-  ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X, CreditCard
+  ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X, CreditCard, Volume2
 } from 'lucide-react';
 import { categories } from './data/products.js';
 import DownloadOptions from './components/DownloadOptions.jsx';
@@ -24,6 +24,7 @@ function ProductArt({ art }) {
       {art === 'icons' && <><span className="icon-tile t1">✦</span><span className="icon-tile t2">◈</span><span className="icon-tile t3">✧</span><span className="icon-tile t4">⬡</span></>}
       {art === 'fantasy' && <><span className="fantasy-moon">☾</span><span className="fantasy-star s1">✦</span><span className="fantasy-star s2">✧</span><span className="art-caption">DREAM<br/>REALITIES</span></>}
       {art === 'lowpoly' && <><span className="poly p1" /><span className="poly p2" /><span className="poly p3" /><span className="poly p4" /><span className="art-caption">SHAPE<br/>THE WORLD</span></>}
+      {art === 'audio' && <><div className="sound-art-icon"><Volume2 size={48}/></div><span className="art-caption">EDITOR<br/>SOUND FX</span></>}
       <span className="art-glow" />
     </div>
   );
@@ -94,8 +95,8 @@ function App() {
             : item.description,
           price: item.price_cents / 100,
           categoryLabel: categories.find((category) => category.id === item.category)?.label?.toUpperCase() ?? item.category.toUpperCase(),
-          art: 'icons',
-          format: item.category === 'ai' ? (item.price_cents === 0 ? 'Individual wallpaper · Free HD JPG' : 'Individual wallpaper · Available formats after purchase') : 'Digital product'
+          art: item.category === 'audio' ? 'audio' : 'icons',
+          format: item.category === 'ai' ? (item.price_cents === 0 ? 'Individual wallpaper · Free HD JPG' : 'Individual wallpaper · Available formats after purchase') : item.category === 'audio' ? 'WAV audio · Stereo · 48 kHz / 24-bit' : 'Digital product'
         })));
         setCatalogLoading(false);
       });
@@ -159,7 +160,7 @@ function App() {
   }
 
   function buyNow(product) {
-    if (product.category !== 'ai' || !(product.price > 0) || checkoutInFlight.current) return;
+    if (!['ai', 'audio'].includes(product.category) || !(product.price > 0) || checkoutInFlight.current) return;
     setDirectCheckoutMessage('');
     if (isSupabaseConfigured && supabase && !user) {
       pendingDirectCheckout.current = product;
@@ -226,6 +227,7 @@ function App() {
             <button onClick={() => {setActiveCategory('ai');setTheme('all');setPriceFilter('all');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon purple"><ImageIcon /></span><span>Wallpapers<small>Individual digital artworks</small></span><ArrowUpRight size={16}/></button>
             <button onClick={() => {setActiveCategory('3d');setTheme('all');setPriceFilter('all');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon blue"><Layers3 /></span><span>3D Assets<small>Models & environments</small></span><ArrowUpRight size={16}/></button>
             <button onClick={() => {setActiveCategory('roblox');setTheme('all');setPriceFilter('all');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon pink"><Gamepad2 /></span><span>Roblox<small>Build experiences</small></span><ArrowUpRight size={16}/></button>
+            <button onClick={() => {setActiveCategory('audio');setTheme('all');setPriceFilter('all');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon purple"><Volume2 /></span><span>Sound Effects<small>WAV audio for editors</small></span><ArrowUpRight size={16}/></button>
             <button onClick={() => {setActiveCategory('bundles');setTheme('all');setPriceFilter('all');document.getElementById('catalog').scrollIntoView({behavior:'smooth'});}}><span className="category-icon gold"><Gem /></span><span>Bundles<small>More value in one pack</small></span><ArrowUpRight size={16}/></button>
           </div>
         </section>
@@ -259,7 +261,7 @@ function App() {
 
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Nexora. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
 
-      {selectedProduct && <div className="modal-backdrop product-preview-backdrop" onClick={closeProduct}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={closeProduct} disabled={checkoutMode === 'direct'} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span>{selectedProduct.price === 0 && selectedProduct.category === 'ai' ? <WallpaperEditionOptions
+      {selectedProduct && <div className="modal-backdrop product-preview-backdrop" onClick={closeProduct}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={closeProduct} disabled={checkoutMode === 'direct'} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span>{selectedProduct.category === 'audio' && <div className="sound-preview"><span>Audio preview</span><audio key={selectedProduct.id} controls preload="none" aria-label={'Audio preview: ' + selectedProduct.title} src={'/audio-previews/' + encodeURIComponent(selectedProduct.id) + '.mp3'}/></div>}{selectedProduct.price === 0 && selectedProduct.category === 'ai' ? <WallpaperEditionOptions
           key={selectedProduct.id}
           productId={selectedProduct.id}
           upgrade={fullEdition}
@@ -273,7 +275,7 @@ function App() {
           {selectedProduct.price === 0 ? <DownloadOptions key={selectedProduct.id} productId={selectedProduct.id}/> : <>
             <div className="product-purchase-actions">
               <button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}} disabled={checkoutLoading}>Add to bag <ShoppingBag size={17}/></button>
-              {selectedProduct.category === 'ai' && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}
+              {['ai', 'audio'].includes(selectedProduct.category) && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}
             </div>
             {directCheckoutMessage && <p className="checkout-message" role="alert">{directCheckoutMessage}</p>}
           </>}

@@ -84,3 +84,11 @@
 
 .wallpaper-edition .download-options+.download-options{margin-top:.55rem}
 .wallpaper-edition .download-options .checkout-message{margin:.2rem 0 0}
+
+.art-audio{background:radial-gradient(circle at 50% 40%,#624498,#231738 70%)}
+.sound-art-icon{display:grid;place-items:center;width:90px;height:90px;border:1px solid #d9b6ff77;border-radius:24px;background:#dfc5ff1c;color:#f0dcff;box-shadow:0 0 35px #934ee369}
+.sound-preview{margin:.65rem 0 1rem;display:grid;gap:.3rem}
+.sound-preview span{font-size:.88rem;font-weight:720;color:#ddc5ef}
+.sound-preview audio{width:100%;max-width:100%;height:42px;color-scheme:dark}
+@media(min-width:901px){.category-list{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:681px) and (max-width:900px){.category-list{grid-template-columns:repeat(3,minmax(0,1fr))}}

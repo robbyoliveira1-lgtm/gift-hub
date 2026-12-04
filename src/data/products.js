@@ -4,6 +4,7 @@ export const categories = [
   { id: 'ai', label: 'Wallpapers' },
   { id: '3d', label: '3D Assets' },
   { id: 'roblox', label: 'Roblox' },
+  { id: 'audio', label: 'Sound Effects' },
   { id: 'bundles', label: 'Bundles' }
 ];
 

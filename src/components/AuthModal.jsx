@@ -95,7 +95,7 @@ export default function AuthModal({ onClose, onAuthenticated = onClose, checkout
         <div className="auth-icon"><LockKeyhole size={22} /></div>
         <div className="section-kicker">YOUR NEXORA ACCOUNT</div>
         <h2 id="auth-title">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h2>
-        <p className="auth-subtitle">{checkoutRequested ? 'Sign in to continue to checkout for this wallpaper.' : 'Sign in to manage your purchases and access your digital downloads.'}</p>
+        <p className="auth-subtitle">{checkoutRequested ? 'Sign in to continue to checkout.' : 'Sign in to manage your purchases and access your digital downloads.'}</p>
         <form onSubmit={submit} className="auth-form">
           <label>Email address
             <span className="auth-input"><Mail size={16}/><input name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></span>
