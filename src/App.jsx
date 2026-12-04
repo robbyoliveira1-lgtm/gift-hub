@@ -59,7 +59,7 @@ function App() {
   const [checkoutMessage, setCheckoutMessage] = useState('');
   const [directCheckoutMessage, setDirectCheckoutMessage] = useState('');
   const checkoutInFlight = useRef(false);
-  const pendingDirectCheckout = useRef(null);
+  const pendingCheckout = useRef(null);
   const checkoutLoading = Boolean(checkoutMode);
 
   useEffect(() => { setDirectCheckoutMessage(''); setWallpaperPreviewSelection(null); }, [selectedProduct?.id]);
@@ -152,7 +152,11 @@ function App() {
     checkoutInFlight.current = true;
     setCheckoutMode(mode);
     try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const token = sessionData.session?.access_token;
+      if (!token) throw new Error('Please sign in again before checking out.');
       const { data, error } = await supabase.functions.invoke('create-checkout-session', {
+        headers: { Authorization: `Bearer ${token}` },
         body: { items: products.map((product) => ({ productId: product.id, quantity: 1 })) }
       });
       if (error) throw error;
@@ -162,6 +166,10 @@ function App() {
       checkoutInFlight.current = false;
       setCheckoutMode('');
       showMessage(error.message || 'Could not start secure card checkout. Please try again.');
+      if (mode === 'cart') {
+        const dialog = document.getElementById('cart-panel');
+        if (dialog && !dialog.open) dialog.showModal();
+      }
     }
   }
 
@@ -169,6 +177,7 @@ function App() {
     setCheckoutMessage('');
     if (!cart.length) return;
     if (isSupabaseConfigured && supabase && !user) {
+      pendingCheckout.current = { products: cart, mode: 'cart' };
       document.getElementById('cart-panel')?.close();
       setAuthOpen(true);
       return;
@@ -180,7 +189,7 @@ function App() {
     if (!(product.price > 0) || checkoutInFlight.current) return;
     setDirectCheckoutMessage('');
     if (isSupabaseConfigured && supabase && !user) {
-      pendingDirectCheckout.current = product;
+      pendingCheckout.current = { products: [product], mode: 'direct' };
       setAuthOpen(true);
       return;
     }
@@ -188,14 +197,14 @@ function App() {
   }
 
   function closeAuth() {
-    pendingDirectCheckout.current = null;
+    pendingCheckout.current = null;
     setAuthOpen(false);
   }
 
   function finishAuth() {
-    const product = pendingDirectCheckout.current;
+    const pending = pendingCheckout.current;
     closeAuth();
-    if (product) void startCheckout([product], 'direct');
+    if (pending) void startCheckout(pending.products, pending.mode);
   }
 
   function closeProduct() {
@@ -311,7 +320,7 @@ function App() {
         </>}</div></section></div>}
 
       {adminOpen && isAdmin && <AdminModal onClose={()=>setAdminOpen(false)}/>}
-      {authOpen && <AuthModal onClose={closeAuth} onAuthenticated={finishAuth} checkoutRequested={Boolean(pendingDirectCheckout.current)} />}
+      {authOpen && <AuthModal onClose={closeAuth} onAuthenticated={finishAuth} checkoutRequested={Boolean(pendingCheckout.current)} />}
       {libraryOpen && user && <LibraryModal user={user} onClose={() => setLibraryOpen(false)} />}
 
       <dialog className="cart-dialog" id="cart-panel"><div className="cart-head"><div><span className="section-kicker">NEXORA</span><h2>Your bag</h2></div><button className="modal-close" onClick={() => document.getElementById('cart-panel')?.close()}><X/></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <div className="cart-item" key={item.id}><div><strong>{item.title}</strong><small>{item.categoryLabel}</small></div><b>{money(item.price)}</b><button onClick={() => setCart((items) => items.filter((entry) => entry.id !== item.id))} aria-label={`Remove ${item.title}`}><X size={16}/></button></div>)}</div><div className="cart-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p className="cart-notice">Secure checkout is designed for USD card payments. Card details are entered on the payment provider's hosted checkout — Nexora never stores card numbers.</p>{checkoutMessage && <p className="checkout-message" role="alert">{checkoutMessage}</p>}<button className="button-primary full-button" onClick={handleCheckout} disabled={checkoutLoading}>{checkoutMode === 'cart' ? 'Connecting to checkout...' : 'Checkout with card'}</button><button className="continue-button" onClick={() => document.getElementById('cart-panel')?.close()}>Continue shopping</button></> : <div className="empty-cart"><ShoppingBag size={32}/><p>Your bag is empty.</p><button className="button-primary" onClick={() => document.getElementById('cart-panel')?.close()}>Browse products</button></div>}</dialog>
