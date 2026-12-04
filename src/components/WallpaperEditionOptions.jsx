@@ -39,7 +39,7 @@ export default function WallpaperEditionOptions({
         <label>Size
           <select value={premium?.id ?? 'hd'} disabled={checkoutLoading} onChange={(event) => {
             setSelection(event.target.value);
-            onSelectionChange();
+            onSelectionChange(event.target.value);
           }}>
             <option value="hd">HD — 1280 × 720 (Free)</option>
             {options.map((option) => <option key={option.id} value={option.id}>{option.label} (Premium)</option>)}

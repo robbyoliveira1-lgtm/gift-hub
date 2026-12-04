@@ -44,6 +44,7 @@ function App() {
   const themeOf = (p) => /\[Anime\]/i.test(p.description) ? 'anime' : /\[Cars\]/i.test(p.description) ? 'cars' : /\[Landscape\]/i.test(p.description) ? 'landscape' : 'other';
   const [mobileMenu, setMobileMenu] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState(null);
+  const [wallpaperPreviewSelection, setWallpaperPreviewSelection] = useState(null);
   const [cart, setCart] = useState([]);
   const [catalog, setCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(Boolean(supabase));
@@ -61,7 +62,7 @@ function App() {
   const pendingDirectCheckout = useRef(null);
   const checkoutLoading = Boolean(checkoutMode);
 
-  useEffect(() => { setDirectCheckoutMessage(''); }, [selectedProduct?.id]);
+  useEffect(() => { setDirectCheckoutMessage(''); setWallpaperPreviewSelection(null); }, [selectedProduct?.id]);
 
   useEffect(() => {
     const resetAfterReturn = (event) => {
@@ -127,6 +128,8 @@ function App() {
   const fullEdition = selectedProduct?.category === 'ai' && selectedProduct.price === 0
     ? catalog.find((product) => product.id === selectedProduct.id + '-full-edition' && product.category === 'ai' && product.price > 0)
     : undefined;
+  const showingPremiumPreview = Boolean(fullEdition && wallpaperPreviewSelection?.productId === selectedProduct?.id && wallpaperPreviewSelection?.size !== 'hd');
+  const productPreview = showingPremiumPreview ? fullEdition : selectedProduct;
   const cartTotal = cart.reduce((sum, item) => sum + item.price, 0);
 
   const handleAccountAction = async () => {
@@ -283,12 +286,15 @@ function App() {
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Nexora. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
 
       </>}
-      {!galleryPage && selectedProduct && <div className="modal-backdrop product-preview-backdrop" onClick={closeProduct}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={closeProduct} disabled={checkoutMode === 'direct'} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span>{selectedProduct.price === 0 && selectedProduct.category === 'ai' ? <WallpaperEditionOptions
+      {!galleryPage && selectedProduct && <div className="modal-backdrop product-preview-backdrop" onClick={closeProduct}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={closeProduct} disabled={checkoutMode === 'direct'} aria-label="Close"><X/></button>{productPreview?.cover_image_url ? <img className="modal-cover" src={productPreview.cover_image_url} alt={selectedProduct.title + (showingPremiumPreview ? ' — watermarked premium preview' : '')} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span>{selectedProduct.price === 0 && selectedProduct.category === 'ai' ? <WallpaperEditionOptions
           key={selectedProduct.id}
           productId={selectedProduct.id}
           upgrade={fullEdition}
           onBuy={buyNow}
-          onSelectionChange={() => setDirectCheckoutMessage('')}
+          onSelectionChange={(size) => {
+            setDirectCheckoutMessage('');
+            setWallpaperPreviewSelection({ productId: selectedProduct.id, size });
+          }}
           checkoutLoading={checkoutLoading}
           buying={checkoutMode === 'direct'}
           checkoutMessage={directCheckoutMessage}
