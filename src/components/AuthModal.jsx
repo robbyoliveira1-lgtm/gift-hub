@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { LockKeyhole, Mail, X } from 'lucide-react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
 
-export default function AuthModal({ onClose }) {
+export default function AuthModal({ onClose, onAuthenticated = onClose, checkoutRequested = false }) {
   const captchaNode = useRef(null);
   const widget = useRef(null);
   const [captchaToken, setCaptchaToken] = useState('');
@@ -78,7 +78,7 @@ export default function AuthModal({ onClose }) {
         setMessage('Account created. Check your email to confirm your address, then sign in.');
         setMode('signin');
       } else {
-        onClose();
+        onAuthenticated();
       }
     } catch (err) {
       setError(err.message || 'We could not complete your request. Please try again.');
@@ -95,7 +95,7 @@ export default function AuthModal({ onClose }) {
         <div className="auth-icon"><LockKeyhole size={22} /></div>
         <div className="section-kicker">YOUR NEXORA ACCOUNT</div>
         <h2 id="auth-title">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h2>
-        <p className="auth-subtitle">Sign in to manage your purchases and access your digital downloads.</p>
+        <p className="auth-subtitle">{checkoutRequested ? 'Sign in to continue to checkout for this wallpaper.' : 'Sign in to manage your purchases and access your digital downloads.'}</p>
         <form onSubmit={submit} className="auth-form">
           <label>Email address
             <span className="auth-input"><Mail size={16}/><input name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></span>

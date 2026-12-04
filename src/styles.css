@@ -71,3 +71,12 @@
 @media(max-width:680px){.modal-cover{height:190px}}
 
 .download-options{display:flex;flex-direction:column;gap:8px;min-width:180px}.download-options label{display:grid;gap:4px;font-size:12px;color:#cbb2ed}.download-options select{background:#20182b;color:#f5f1fa;border:1px solid #8060a966;border-radius:7px;padding:8px;max-width:100%;font:inherit}.library-item{flex-wrap:wrap}.download-options .button-primary{width:100%}.download-options small{font-size:12px;color:#b9adc8}
+
+/* Keep both paid-product actions visible on desktop and reachable on short mobile screens. */
+.product-preview-backdrop{overflow-y:auto;overscroll-behavior:contain;align-items:safe center}
+.product-purchase-actions{display:flex;align-items:stretch;flex-wrap:wrap;gap:.6rem}
+.product-purchase-actions button{min-height:44px;white-space:nowrap}
+.product-purchase-actions .buy-now-button{display:inline-flex;justify-content:center;align-items:center;gap:.45rem;border:1px solid #ad82e7;border-radius:8px;padding-inline:.85rem;color:#ead8ff;font-weight:750}
+.product-purchase-actions .buy-now-button:hover:not(:disabled){color:#fff;background:#302145}
+.product-purchase-actions button:disabled{opacity:.7;cursor:wait}
+.product-purchase-actions+.checkout-message{margin-top:.8rem}

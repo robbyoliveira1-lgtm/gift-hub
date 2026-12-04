@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, Check, ChevronDown, Download,
   Gamepad2, Gem, Image as ImageIcon, Layers3, Menu, Search,
-  ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X
+  ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X, CreditCard
 } from 'lucide-react';
 import { categories } from './data/products.js';
 import DownloadOptions from './components/DownloadOptions.jsx';
@@ -48,8 +48,24 @@ function App() {
   const [adminOpen,setAdminOpen]=useState(false);
   const [isAdmin,setIsAdmin]=useState(false);
   useEffect(()=>{let live=true;setIsAdmin(false);if(user&&supabase)supabase.rpc('is_store_admin').then(({data})=>{if(live)setIsAdmin(data===true)});return()=>{live=false}},[user]);
-  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutMode, setCheckoutMode] = useState('');
   const [checkoutMessage, setCheckoutMessage] = useState('');
+  const [directCheckoutMessage, setDirectCheckoutMessage] = useState('');
+  const checkoutInFlight = useRef(false);
+  const pendingDirectCheckout = useRef(null);
+  const checkoutLoading = Boolean(checkoutMode);
+
+  useEffect(() => { setDirectCheckoutMessage(''); }, [selectedProduct?.id]);
+
+  useEffect(() => {
+    const resetAfterReturn = (event) => {
+      if (!event.persisted) return;
+      checkoutInFlight.current = false;
+      setCheckoutMode('');
+    };
+    window.addEventListener('pageshow', resetAfterReturn);
+    return () => window.removeEventListener('pageshow', resetAfterReturn);
+  }, []);
 
   useEffect(() => {
     if (!supabase) return undefined;
@@ -103,33 +119,67 @@ function App() {
     setAuthOpen(true);
   };
 
-  const handleCheckout = async () => {
-    setCheckoutMessage('');
-    if (!cart.length) return;
+  async function startCheckout(products, mode) {
+    if (!products.length || checkoutInFlight.current) return;
+    const showMessage = mode === 'direct' ? setDirectCheckoutMessage : setCheckoutMessage;
+    showMessage('');
     if (!isSupabaseConfigured || !supabase) {
-      setCheckoutMessage('Customer accounts and checkout are not connected yet. The store owner must configure Supabase first.');
-      return;
-    }
-    if (!user) {
-      document.getElementById('cart-panel')?.close();
-      setAuthOpen(true);
+      showMessage('Customer accounts and checkout are not connected yet.');
       return;
     }
 
-    setCheckoutLoading(true);
+    checkoutInFlight.current = true;
+    setCheckoutMode(mode);
     try {
       const { data, error } = await supabase.functions.invoke('create-checkout-session', {
-        body: { items: cart.map((item) => ({ productId: item.id, quantity: 1 })) }
+        body: { items: products.map((product) => ({ productId: product.id, quantity: 1 })) }
       });
       if (error) throw error;
       if (!data?.url) throw new Error('The payment provider did not return a checkout link.');
       window.location.assign(data.url);
     } catch (error) {
-      setCheckoutMessage(error.message || 'Could not start secure card checkout. Please try again.');
-    } finally {
-      setCheckoutLoading(false);
+      checkoutInFlight.current = false;
+      setCheckoutMode('');
+      showMessage(error.message || 'Could not start secure card checkout. Please try again.');
     }
-  };
+  }
+
+  function handleCheckout() {
+    setCheckoutMessage('');
+    if (!cart.length) return;
+    if (isSupabaseConfigured && supabase && !user) {
+      document.getElementById('cart-panel')?.close();
+      setAuthOpen(true);
+      return;
+    }
+    void startCheckout(cart, 'cart');
+  }
+
+  function buyNow(product) {
+    if (product.category !== 'ai' || !(product.price > 0) || checkoutInFlight.current) return;
+    setDirectCheckoutMessage('');
+    if (isSupabaseConfigured && supabase && !user) {
+      pendingDirectCheckout.current = product;
+      setAuthOpen(true);
+      return;
+    }
+    void startCheckout([product], 'direct');
+  }
+
+  function closeAuth() {
+    pendingDirectCheckout.current = null;
+    setAuthOpen(false);
+  }
+
+  function finishAuth() {
+    const product = pendingDirectCheckout.current;
+    closeAuth();
+    if (product) void startCheckout([product], 'direct');
+  }
+
+  function closeProduct() {
+    if (checkoutMode !== 'direct') setSelectedProduct(null);
+  }
 
   return (
     <div className="site-shell">
@@ -206,13 +256,13 @@ function App() {
 
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Nexora. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
 
-      {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{selectedProduct.price === 0 ? "Free" : money(selectedProduct.price)}</div>{selectedProduct.price === 0 ? <><DownloadOptions productId={selectedProduct.id}/>{selectedProduct.id === featuredWallpaper && fullEdition && <button className="button-quiet" onClick={() => {addToCart(fullEdition);setSelectedProduct(null);document.getElementById('cart-panel')?.showModal();}}>Get full edition · {money(fullEdition.price)}</button>}</> : <button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button>}</div></section></div>}
+      {selectedProduct && <div className="modal-backdrop product-preview-backdrop" onClick={closeProduct}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={closeProduct} disabled={checkoutMode === 'direct'} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{selectedProduct.price === 0 ? "Free" : money(selectedProduct.price)}</div>{selectedProduct.price === 0 ? <><DownloadOptions productId={selectedProduct.id}/>{selectedProduct.id === featuredWallpaper && fullEdition && <button className="button-quiet" onClick={() => {addToCart(fullEdition);setSelectedProduct(null);document.getElementById('cart-panel')?.showModal();}}>Get full edition · {money(fullEdition.price)}</button>}</> : <><div className="product-purchase-actions"><button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}} disabled={checkoutLoading}>Add to bag <ShoppingBag size={17}/></button>{selectedProduct.category === 'ai' && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}</div>{directCheckoutMessage && <p className="checkout-message" role="alert">{directCheckoutMessage}</p>}</>}</div></section></div>}
 
       {adminOpen && isAdmin && <AdminModal onClose={()=>setAdminOpen(false)}/>}
-      {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}
+      {authOpen && <AuthModal onClose={closeAuth} onAuthenticated={finishAuth} checkoutRequested={Boolean(pendingDirectCheckout.current)} />}
       {libraryOpen && user && <LibraryModal user={user} onClose={() => setLibraryOpen(false)} />}
 
-      <dialog className="cart-dialog" id="cart-panel"><div className="cart-head"><div><span className="section-kicker">NEXORA</span><h2>Your bag</h2></div><button className="modal-close" onClick={() => document.getElementById('cart-panel')?.close()}><X/></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <div className="cart-item" key={item.id}><div><strong>{item.title}</strong><small>{item.categoryLabel}</small></div><b>{money(item.price)}</b><button onClick={() => setCart((items) => items.filter((entry) => entry.id !== item.id))} aria-label={`Remove ${item.title}`}><X size={16}/></button></div>)}</div><div className="cart-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p className="cart-notice">Secure checkout is designed for USD card payments. Card details are entered on the payment provider's hosted checkout — Nexora never stores card numbers.</p>{checkoutMessage && <p className="checkout-message" role="alert">{checkoutMessage}</p>}<button className="button-primary full-button" onClick={handleCheckout} disabled={checkoutLoading}>{checkoutLoading ? 'Connecting to checkout...' : 'Checkout with card'}</button><button className="continue-button" onClick={() => document.getElementById('cart-panel')?.close()}>Continue shopping</button></> : <div className="empty-cart"><ShoppingBag size={32}/><p>Your bag is empty.</p><button className="button-primary" onClick={() => document.getElementById('cart-panel')?.close()}>Browse products</button></div>}</dialog>
+      <dialog className="cart-dialog" id="cart-panel"><div className="cart-head"><div><span className="section-kicker">NEXORA</span><h2>Your bag</h2></div><button className="modal-close" onClick={() => document.getElementById('cart-panel')?.close()}><X/></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <div className="cart-item" key={item.id}><div><strong>{item.title}</strong><small>{item.categoryLabel}</small></div><b>{money(item.price)}</b><button onClick={() => setCart((items) => items.filter((entry) => entry.id !== item.id))} aria-label={`Remove ${item.title}`}><X size={16}/></button></div>)}</div><div className="cart-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p className="cart-notice">Secure checkout is designed for USD card payments. Card details are entered on the payment provider's hosted checkout — Nexora never stores card numbers.</p>{checkoutMessage && <p className="checkout-message" role="alert">{checkoutMessage}</p>}<button className="button-primary full-button" onClick={handleCheckout} disabled={checkoutLoading}>{checkoutMode === 'cart' ? 'Connecting to checkout...' : 'Checkout with card'}</button><button className="continue-button" onClick={() => document.getElementById('cart-panel')?.close()}>Continue shopping</button></> : <div className="empty-cart"><ShoppingBag size={32}/><p>Your bag is empty.</p><button className="button-primary" onClick={() => document.getElementById('cart-panel')?.close()}>Browse products</button></div>}</dialog>
     </div>
   );
 }
