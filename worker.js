@@ -1,7 +1,7 @@
 // Nexora: stream authorized downloads from private R2, never expose its URL.
-import { featuredWallpaper, previewWallpapers } from './src/wallpaperRelease.js';
+import { previewWallpapers } from './src/wallpaperRelease.js';
 
-const sizes = new Set(['original','4k','fhd','mobile']);
+const sizes = new Set(['original','4k','fhd','hd','mobile']);
 const formats = new Set(['original','png','jpg']);
 const fail = (status,message) => Response.json({error:message},{status,headers:{'Cache-Control':'no-store'}});
 export default {
@@ -27,7 +27,7 @@ export default {
     const product=url.searchParams.get('product'),size=url.searchParams.get('size'),format=url.searchParams.get('format'),ext=url.searchParams.get('ext');
     if(!/^[a-z0-9-]{2,80}$/.test(product||'')||!['png','jpg','webp'].includes(ext))return fail(400,'Invalid selection');
     const preview=size==='preview';
-    if(preview?ext!=='jpg':(!sizes.has(size)||!formats.has(format)||(size==='original')!==(format==='original')||(format!=='original'&&format!==ext)))return fail(400,'Invalid variant');
+    if(preview?ext!=='jpg':(!sizes.has(size)||!formats.has(format)||(size==='hd'&&format!=='jpg')||(size==='original')!==(format==='original')||(format!=='original'&&format!==ext)))return fail(400,'Invalid variant');
     const limit=preview?500000:20000000;
     const length=Number(request.headers.get('Content-Length'));
     if(length>limit)return fail(413,'File too large');
@@ -52,12 +52,11 @@ export default {
   try {
    if(!env.PRODUCTS||!env.SUPABASE_URL||!env.SUPABASE_PUBLIC_KEY)return fail(503,'Downloads not configured');
    const {productId,size,format}=await request.json();
-   if(typeof productId!=='string'||!/^[a-z0-9-]{2,80}$/.test(productId)||!sizes.has(size)||!formats.has(format)||(size==='original')!==(format==='original'))return fail(400,'Invalid selection');
+   if(typeof productId!=='string'||!/^[a-z0-9-]{2,80}$/.test(productId)||!sizes.has(size)||!formats.has(format)||(size==='hd'&&format!=='jpg')||(size==='original')!==(format==='original'))return fail(400,'Invalid selection');
    const authorization=request.headers.get('Authorization');
    const headers={'apikey':env.SUPABASE_PUBLIC_KEY,'Content-Type':'application/json'};
    if(authorization){if(!/^Bearer [^ ]+$/.test(authorization))return fail(401,'Invalid session');headers.Authorization=authorization;}
-   if(productId===featuredWallpaper&&(size!=='fhd'||format!=='jpg'))return fail(403,'This free wallpaper is available in Full HD only');
-   if(previewWallpapers.has(productId)){
+   if(size!=='hd'&&previewWallpapers.has(productId)){
     const products=await fetch(env.SUPABASE_URL+'/rest/v1/products?select=price_cents&id=eq.'+productId,{headers});
     if(!products.ok)return fail(503,'Authorization unavailable');
     const [product]=await products.json();
@@ -71,8 +70,8 @@ export default {
    if(!file)return fail(404,'File not available');
    const ext=(key.split('.').pop()||'').toLowerCase();
    const safeExt=/^[a-z0-9]{1,8}$/.test(ext)?ext:'bin';
-   const filename=productId+'-'+size+'.'+safeExt;
-   return new Response(file.body,{headers:{'Content-Type':'application/octet-stream','Content-Disposition':'attachment; filename="'+filename+'"','Content-Length':String(file.size),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+   const filename=productId+'-'+(size==='hd'?'1280x720':size)+'.'+safeExt;
+   return new Response(file.body,{headers:{'Content-Type':size==='hd'?'image/jpeg':'application/octet-stream','Content-Disposition':'attachment; filename="'+filename+'"','Content-Length':String(file.size),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
   }catch{return fail(503,'Download unavailable');}
  }
 };

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download } from 'lucide-react';
 import { supabase } from '../lib/supabase.js';
-import { featuredWallpaper } from '../wallpaperRelease.js';
 
 const sizes = {
   original: 'Original — maximum quality',
@@ -32,14 +31,13 @@ async function convertHd(source, format) {
   return blob;
 }
 
-export default function DownloadOptions({ productId }) {
-  const free = productId === featuredWallpaper;
+export default function DownloadOptions({ productId, free = false }) {
   const [variants, setVariants] = useState([]);
   const [selection, setSelection] = useState({ size: 'original', format: 'original' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(!free);
-  const { size, format } = free ? { size: 'fhd', format: 'jpg' } : selection;
+  const { size, format } = free ? { size: 'hd', format: 'jpg' } : selection;
 
   useEffect(() => {
     if (free || !supabase) return;
@@ -49,7 +47,11 @@ export default function DownloadOptions({ productId }) {
         if (!active) return;
         const list = data ?? [];
         const canConvert = list.some(item => item.size === 'fhd' && item.format === 'png');
-        setVariants(canConvert ? [...list, { size: 'hd', format: 'jpg' }, { size: 'hd', format: 'png' }] : list);
+        const virtualHd = canConvert
+          ? ['jpg', 'png'].filter((format) => !list.some((item) => item.size === 'hd' && item.format === format))
+            .map((format) => ({ size: 'hd', format, virtual: true }))
+          : [];
+        setVariants([...list, ...virtualHd]);
         const first = list.find(item => item.size === 'original') ?? list[0];
         if (first) setSelection(first);
         if (error) setError('Download options unavailable.');
@@ -63,7 +65,7 @@ export default function DownloadOptions({ productId }) {
     setError('');
     try {
       const token = free ? undefined : (await supabase.auth.getSession()).data.session?.access_token;
-      const convert = size === 'hd';
+      const convert = !free && selection.virtual === true;
       const response = await fetch('/api/download', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
@@ -90,14 +92,14 @@ export default function DownloadOptions({ productId }) {
 
   const formats = variants.filter(item => item.size === size);
   return <div className="download-options">
-    {free ? <small>Full HD · 1920 × 1080 · JPG</small> :
+    {free ? <small>HD · 1280 × 720 · JPG</small> :
       loading ? <small>Loading formats…</small> :
       variants.length === 0 ? <small>No files available yet.</small> : <>
         <label>Size<select value={size} disabled={busy} onChange={event => setSelection(variants.find(item => item.size === event.target.value))}>
           {Object.keys(sizes).filter(option => variants.some(item => item.size === option))
             .map(option => <option key={option} value={option}>{sizes[option]}</option>)}
         </select></label>
-        <label>Format<select value={format} disabled={busy} onChange={event => setSelection({ size, format: event.target.value })}>
+        <label>Format<select value={format} disabled={busy} onChange={event => setSelection(formats.find((item) => item.format === event.target.value))}>
           {formats.map(item => <option key={item.format} value={item.format}>{item.format === 'original' ? 'Original file' : item.format.toUpperCase()}</option>)}
         </select></label>
       </>}
