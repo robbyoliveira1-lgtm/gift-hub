@@ -33,7 +33,7 @@ async function published(env, id) {
 function cleanPreviewTitle(row) { return row.title + ' | 4K Phone Wallpaper | Nexora'; }
 function cleanPreviewDescription(row) { return cleanWallpaperDescription(row.description) || 'Discover this portrait wallpaper on Nexora.'; }
 function offer(row, canonical, name) {
-  return {'@type':'Offer', name, url:canonical, price:(row.price_cents / 100).toFixed(2), priceCurrency:row.currency, availability:'https://schema.org/InStock'};
+  return {'@type':'Offer', name, url:canonical, price:(row.price_cents / 100).toFixed(2), priceCurrency:row.currency.toUpperCase(), availability:'https://schema.org/InStock'};
 }
 
 function galleryMarkup(rows) {
