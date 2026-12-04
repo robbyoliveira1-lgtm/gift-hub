@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, Check, ChevronDown, Download,
   Gamepad2, Gem, Image as ImageIcon, Layers3, Menu, Search,
@@ -58,6 +58,7 @@ function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const themeOf = (p) => /\[Anime\]/i.test(p.description) ? 'anime' : /\[Cars\]/i.test(p.description) ? 'cars' : /\[Landscape\]/i.test(p.description) ? 'landscape' : 'other';
   const [mobileMenu, setMobileMenu] = useState(false);
+  const previewTrigger = useRef(null);
   const [quickView, setQuickView] = useState(null);
   const [routeId, setRouteId] = useState(() => wallpaperIdFromPath(window.location.pathname));
   const [linkedWallpaper] = useState(readLinkedWallpaper);
@@ -132,7 +133,8 @@ function App() {
     setShowShareUrl(false);
   }, [selectedProduct?.id]);
 
-  function openProduct(product) {
+  function openProduct(product, trigger) {
+    previewTrigger.current = trigger ?? null;
     if (!linkable(product)) { setQuickView(product); return; }
     window.history.pushState({ nexoraPreview: true }, '', wallpaperPath(product.id));
     setRouteId(product.id);
@@ -152,7 +154,7 @@ function App() {
 
   useEffect(() => {
     if (!selectedProduct) return;
-    const previous = document.activeElement;
+    const previous = previewTrigger.current ?? document.activeElement;
     document.getElementById('product-preview-close')?.focus({ preventScroll: true });
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -181,7 +183,7 @@ function App() {
     onClick: (event) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
-      openProduct(product);
+      openProduct(product, event.currentTarget);
     }
   });
 
@@ -303,10 +305,10 @@ function App() {
           </div>}
           {catalogError && <p className="auth-error" role="alert">{catalogError}</p>}
           {catalogLoading ? <div className="empty-state">Carregando produtos...</div> : filteredProducts.length ? <div className="product-grid">{filteredProducts.map((product) => <article className="product-card" key={product.id}>
-            {(() => { const Preview = linkable(product) ? "a" : "button"; return <Preview className="product-image-button" {...(linkable(product) ? productLinkProps(product) : { onClick: () => openProduct(product) })} aria-label={`Preview ${product.title}`}>{product.cover_image_url ? <img className="product-cover" src={product.cover_image_url} alt={product.title} loading="lazy" /> : <ProductArt art={product.art}/>} {product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Quick view <ArrowUpRight size={14}/></span></Preview>; })()}
+            {(() => { const Preview = linkable(product) ? "a" : "button"; return <Preview className="product-image-button" {...(linkable(product) ? productLinkProps(product) : { onClick: (event) => openProduct(product, event.currentTarget) })} aria-label={`Preview ${product.title}`}>{product.cover_image_url ? <img className="product-cover" src={product.cover_image_url} alt={product.title} loading="lazy" /> : <ProductArt art={product.art}/>} {product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Quick view <ArrowUpRight size={14}/></span></Preview>; })()}
             <div className="product-meta"><span>{product.categoryLabel}</span><span className="rating"><Star size={12} fill="currentColor"/> NEW</span></div>
-            {linkable(product) ? <a className="product-title" {...productLinkProps(product)}>{product.title}</a> : <button className="product-title" onClick={() => openProduct(product)}>{product.title}</button>}<p>{publicDescription(product.description)}</p>
-            <div className="product-bottom"><div><strong>{product.price === 0 ? "Free" : money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={() => product.price === 0 ? openProduct(product) : addToCart(product)} aria-label={product.price === 0 ? `Download ${product.title}` : `Add ${product.title} to bag`}>{product.price === 0 ? <Download size={17}/> : <ShoppingBag size={17}/>}</button></div>
+            {linkable(product) ? <a className="product-title" {...productLinkProps(product)}>{product.title}</a> : <button className="product-title" onClick={(event) => openProduct(product, event.currentTarget)}>{product.title}</button>}<p>{publicDescription(product.description)}</p>
+            <div className="product-bottom"><div><strong>{product.price === 0 ? "Free" : money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={(event) => product.price === 0 ? openProduct(product, event.currentTarget) : addToCart(product)} aria-label={product.price === 0 ? `Download ${product.title}` : `Add ${product.title} to bag`}>{product.price === 0 ? <Download size={17}/> : <ShoppingBag size={17}/>}</button></div>
           </article>)}</div> : <div className="empty-state">No products available in this collection yet.</div>}
         </section>
 
