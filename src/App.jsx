@@ -11,8 +11,29 @@ import AdminModal from './components/AdminModal.jsx';
 import AuthModal from './components/AuthModal.jsx';
 import LibraryModal from './components/LibraryModal.jsx';
 import { isSupabaseConfigured, supabase } from './lib/supabase.js';
+import { publicDescription, wallpaperIdFromPath, wallpaperIdPattern, wallpaperPath } from './wallpaperSeo.js';
 
 const money = (value) => value.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+const homeTitle = 'Nexora — Digital Assets for Creative Minds';
+const linkable = (product) => product.category === 'ai' && wallpaperIdPattern.test(product.id);
+const catalogItem = (item) => ({
+  ...item,
+  description: item.id === featuredWallpaper
+    ? item.description.replace(/\s*Upscaled 4K UHD \(3840 × 2160, 16:9\)\./, '')
+    : item.description,
+  price: item.price_cents / 100,
+  categoryLabel: categories.find((category) => category.id === item.category)?.label?.toUpperCase() ?? item.category.toUpperCase(),
+  art: 'icons',
+  format: item.category === 'ai' ? (item.price_cents === 0 ? 'Individual wallpaper · Free download' : 'Individual wallpaper · Available formats after purchase') : 'Digital product'
+});
+
+function readLinkedWallpaper() {
+  try {
+    const item = JSON.parse(document.getElementById('nexora-linked-wallpaper')?.textContent ?? 'null');
+    return item && linkable(item) ? catalogItem(item) : null;
+  } catch { return null; }
+}
 
 function ProductArt({ art }) {
   return (
@@ -37,7 +58,11 @@ function App() {
   const [filtersOpen, setFiltersOpen] = useState(false);
   const themeOf = (p) => /\[Anime\]/i.test(p.description) ? 'anime' : /\[Cars\]/i.test(p.description) ? 'cars' : /\[Landscape\]/i.test(p.description) ? 'landscape' : 'other';
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [quickView, setQuickView] = useState(null);
+  const [routeId, setRouteId] = useState(() => wallpaperIdFromPath(window.location.pathname));
+  const [linkedWallpaper] = useState(readLinkedWallpaper);
+  const [copyStatus, setCopyStatus] = useState('');
+  const [showShareUrl, setShowShareUrl] = useState(false);
   const [cart, setCart] = useState([]);
   const [catalog, setCatalog] = useState([]);
   const [catalogLoading, setCatalogLoading] = useState(Boolean(supabase));
@@ -70,20 +95,106 @@ function App() {
       .then(({ data, error }) => {
         if (!active) return;
         if (error) setCatalogError('Não foi possível carregar os produtos.');
-        else setCatalog((data ?? []).map((item) => ({
-          ...item,
-          description: item.id === featuredWallpaper
-            ? item.description.replace(/\s*Upscaled 4K UHD \(3840 × 2160, 16:9\)\./, '')
-            : item.description,
-          price: item.price_cents / 100,
-          categoryLabel: categories.find((category) => category.id === item.category)?.label?.toUpperCase() ?? item.category.toUpperCase(),
-          art: 'icons',
-          format: item.category === 'ai' ? (item.price_cents === 0 ? 'Individual wallpaper · Free download' : 'Individual wallpaper · Available formats after purchase') : 'Digital product'
-        })));
+        else setCatalog((data ?? []).map(catalogItem));
         setCatalogLoading(false);
       });
     return () => { active = false; };
   }, []);
+
+  const selectedProduct = routeId
+    ? catalog.find((item) => item.id === routeId && linkable(item)) ?? (linkedWallpaper?.id === routeId ? linkedWallpaper : null)
+    : quickView;
+
+  useEffect(() => {
+    const onPop = () => {
+      setRouteId(wallpaperIdFromPath(window.location.pathname));
+      setQuickView(null);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    if (routeId && !selectedProduct) return;
+    document.title = routeId ? selectedProduct.title + ' | Nexora Wallpapers' : homeTitle;
+    const tag = document.querySelector('link[rel="canonical"]');
+    if (routeId) {
+      const canonical = tag ?? Object.assign(document.createElement('link'), { rel: 'canonical' });
+      canonical.href = new URL(wallpaperPath(routeId), window.location.origin).href;
+      if (!tag) document.head.appendChild(canonical);
+    } else {
+      tag?.remove();
+    }
+  }, [routeId, selectedProduct?.title]);
+
+  useEffect(() => {
+    setCopyStatus('');
+    setShowShareUrl(false);
+  }, [selectedProduct?.id]);
+
+  function openProduct(product) {
+    if (!linkable(product)) { setQuickView(product); return; }
+    window.history.pushState({ nexoraPreview: true }, '', wallpaperPath(product.id));
+    setRouteId(product.id);
+  }
+
+  function closeProduct() {
+    setQuickView(null);
+    if (!routeId) return;
+    if (window.history.state?.nexoraPreview) {
+      window.history.back();
+    } else {
+      window.history.replaceState(window.history.state, '', '/#catalog');
+      setRouteId(null);
+      requestAnimationFrame(() => document.getElementById('catalog')?.scrollIntoView());
+    }
+  }
+
+  useEffect(() => {
+    if (!selectedProduct) return;
+    const previous = document.activeElement;
+    document.getElementById('product-preview-close')?.focus({ preventScroll: true });
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event) => {
+      if (document.querySelector('dialog[open]')) return;
+      if (event.key === 'Escape') closeProduct();
+      if (event.key !== 'Tab') return;
+      const controls = [...(document.querySelector('#product-preview')?.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), [tabindex="0"]') ?? [])];
+      const first = controls[0], last = controls.at(-1);
+      if (!first) return;
+      if (!controls.includes(document.activeElement) || (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+      if (previous instanceof HTMLElement) previous.focus({ preventScroll: true });
+    };
+  }, [selectedProduct?.id, routeId]);
+
+  const productLinkProps = (product) => ({
+    href: wallpaperPath(product.id),
+    onClick: (event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openProduct(product);
+    }
+  });
+
+  async function copyProductLink(product) {
+    const url = new URL(wallpaperPath(product.id), window.location.origin).href;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopyStatus('Link copied');
+    } catch {
+      setShowShareUrl(true);
+      setCopyStatus('Select the link to copy it.');
+    }
+  }
 
   const filteredProducts = useMemo(() => catalog.filter((product) => {
     const matchesCategory = activeCategory === 'all' || (activeCategory === 'free' ? product.price === 0 : product.category === activeCategory);
@@ -192,10 +303,10 @@ function App() {
           </div>}
           {catalogError && <p className="auth-error" role="alert">{catalogError}</p>}
           {catalogLoading ? <div className="empty-state">Carregando produtos...</div> : filteredProducts.length ? <div className="product-grid">{filteredProducts.map((product) => <article className="product-card" key={product.id}>
-            <button className="product-image-button" onClick={() => setSelectedProduct(product)} aria-label={`Ver ${product.title}`}>{product.cover_image_url ? <img className="product-cover" src={product.cover_image_url} alt={product.title} loading="lazy" /> : <ProductArt art={product.art}/>} {product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Quick view <ArrowUpRight size={14}/></span></button>
+            {(() => { const Preview = linkable(product) ? "a" : "button"; return <Preview className="product-image-button" {...(linkable(product) ? productLinkProps(product) : { onClick: () => openProduct(product) })} aria-label={`Preview ${product.title}`}>{product.cover_image_url ? <img className="product-cover" src={product.cover_image_url} alt={product.title} loading="lazy" /> : <ProductArt art={product.art}/>} {product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Quick view <ArrowUpRight size={14}/></span></Preview>; })()}
             <div className="product-meta"><span>{product.categoryLabel}</span><span className="rating"><Star size={12} fill="currentColor"/> NEW</span></div>
-            <button className="product-title" onClick={() => setSelectedProduct(product)}>{product.title}</button><p>{product.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p>
-            <div className="product-bottom"><div><strong>{product.price === 0 ? "Free" : money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={() => product.price === 0 ? setSelectedProduct(product) : addToCart(product)} aria-label={product.price === 0 ? `Download ${product.title}` : `Add ${product.title} to bag`}>{product.price === 0 ? <Download size={17}/> : <ShoppingBag size={17}/>}</button></div>
+            {linkable(product) ? <a className="product-title" {...productLinkProps(product)}>{product.title}</a> : <button className="product-title" onClick={() => openProduct(product)}>{product.title}</button>}<p>{publicDescription(product.description)}</p>
+            <div className="product-bottom"><div><strong>{product.price === 0 ? "Free" : money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={() => product.price === 0 ? openProduct(product) : addToCart(product)} aria-label={product.price === 0 ? `Download ${product.title}` : `Add ${product.title} to bag`}>{product.price === 0 ? <Download size={17}/> : <ShoppingBag size={17}/>}</button></div>
           </article>)}</div> : <div className="empty-state">No products available in this collection yet.</div>}
         </section>
 
@@ -206,7 +317,7 @@ function App() {
 
       <footer><a className="brand footer-brand" href="#"><span className="brand-mark"><Gem size={19}/></span><span>nex<span className="brand-accent">ora</span><small>THE DIGITAL GOODS STORE</small></span></a><span>© 2026 Nexora. Made for creators everywhere.</span><a href="#catalog">Back to top ↑</a></footer>
 
-      {selectedProduct && <div className="modal-backdrop" onClick={() => setSelectedProduct(null)}><section className="product-modal" onClick={(e) => e.stopPropagation()}><button className="modal-close" onClick={() => setSelectedProduct(null)} aria-label="Close"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2>{selectedProduct.title}</h2><p>{selectedProduct.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{selectedProduct.price === 0 ? "Free" : money(selectedProduct.price)}</div>{selectedProduct.price === 0 ? <><DownloadOptions productId={selectedProduct.id}/>{selectedProduct.id === featuredWallpaper && fullEdition && <button className="button-quiet" onClick={() => {addToCart(fullEdition);setSelectedProduct(null);document.getElementById('cart-panel')?.showModal();}}>Get full edition · {money(fullEdition.price)}</button>}</> : <button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}}>Add to bag <ShoppingBag size={17}/></button>}</div></section></div>}
+      {selectedProduct && <div className="modal-backdrop" onClick={closeProduct}><section id="product-preview" className="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-preview-title" onClick={(e) => e.stopPropagation()}><button id="product-preview-close" className="modal-close" onClick={closeProduct} aria-label="Close preview"><X/></button>{selectedProduct.cover_image_url ? <img className="modal-cover" src={selectedProduct.cover_image_url} alt={selectedProduct.title} /> : <ProductArt art={selectedProduct.art}/>}<div className="modal-info"><div className="section-kicker">{selectedProduct.categoryLabel}</div><h2 id="product-preview-title">{selectedProduct.title}</h2><p>{publicDescription(selectedProduct.description)}</p><span className="modal-format">{selectedProduct.format}</span><div className="modal-price">{selectedProduct.price === 0 ? "Free" : money(selectedProduct.price)}</div>{selectedProduct.price === 0 ? <><DownloadOptions productId={selectedProduct.id}/>{selectedProduct.id === featuredWallpaper && fullEdition && <button className="button-quiet" onClick={() => {addToCart(fullEdition);closeProduct();document.getElementById('cart-panel')?.showModal();}}>Get full edition · {money(fullEdition.price)}</button>}</> : <button className="button-primary" onClick={() => {addToCart(selectedProduct);closeProduct();}}>Add to bag <ShoppingBag size={17}/></button>}{linkable(selectedProduct) && <div className="product-share"><button type="button" className="button-quiet" onClick={() => copyProductLink(selectedProduct)}>Copy link</button><span role="status">{copyStatus}</span>{showShareUrl && <input aria-label="Wallpaper link" readOnly value={new URL(wallpaperPath(selectedProduct.id), window.location.origin).href} onFocus={(event) => event.target.select()} />}</div>}</div></section></div>}
 
       {adminOpen && isAdmin && <AdminModal onClose={()=>setAdminOpen(false)}/>}
       {authOpen && <AuthModal onClose={() => setAuthOpen(false)} />}

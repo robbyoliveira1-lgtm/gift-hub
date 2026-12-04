@@ -31,7 +31,7 @@ Implemented in the repository:
 - Authenticated Stripe Checkout Edge Function configured for USD and cards only.
 - Signed Stripe webhook that verifies payment events and records paid orders/entitlements.
 - Authenticated download function that issues five-minute signed links after checking a paid entitlement.
-- Search-engine metadata, robots file, and sitemap generator.
+- Shareable wallpaper previews, product metadata, and a live sitemap.
 
 Not yet completed:
 - Supabase project has not been created or connected to this repository's deployment.
@@ -93,14 +93,12 @@ Prices are stored as integer cents: `1499` means US$14.99.
 
 ## Google Search indexing
 
-1. Deploy the website to a public HTTPS domain with crawlable product pages.
-2. Generate the sitemap using the final domain:
-   ```bash
-   npm run sitemap -- https://your-real-domain.com
-   ```
-3. Commit and deploy `public/sitemap.xml` and `public/robots.txt`.
-4. Verify the domain in [Google Search Console](https://search.google.com/search-console) and submit the sitemap.
-5. Publish unique English product descriptions, descriptive image alt text, canonical URLs, and structured product data.
+- Each published wallpaper has a stable URL at `/wallpapers/<product-id>`. Opening it shows the usual preview over the catalog; no separate storefront screen is added.
+- The Worker serves the wallpaper title, description, canonical URL, preview image, and product data in the initial HTML. Keep titles and descriptions unique and in English in the catalog.
+- The Worker generates `/sitemap.xml` from published wallpapers and advertises it in `/robots.txt`. No sitemap file needs to be committed or regenerated after publishing.
+- After deploying to the production domain, verify the property in [Google Search Console](https://search.google.com/search-console) and submit `/sitemap.xml`.
+
+Run the Worker route tests with `node --test tests/wallpaper-seo.test.js`.
 
 A sitemap helps Google discover pages, but Google decides independently whether and when to crawl, index, or rank them. Indexing and ranking are never guaranteed.
 

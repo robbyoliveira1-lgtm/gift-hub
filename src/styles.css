@@ -71,3 +71,12 @@
 @media(max-width:680px){.modal-cover{height:190px}}
 
 .download-options{display:flex;flex-direction:column;gap:8px;min-width:180px}.download-options label{display:grid;gap:4px;font-size:12px;color:#cbb2ed}.download-options select{background:#20182b;color:#f5f1fa;border:1px solid #8060a966;border-radius:7px;padding:8px;max-width:100%;font:inherit}.library-item{flex-wrap:wrap}.download-options .button-primary{width:100%}.download-options small{font-size:12px;color:#b9adc8}
+
+/* Shareable previews use the existing catalog overlay, including on short screens. */
+.modal-backdrop:has(#product-preview){overflow-y:auto;overscroll-behavior:contain;align-items:safe center}
+.product-share{margin-top:14px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.product-share [role="status"]{font-size:12px;color:#cbb2ed}
+.product-share [role="status"]:empty{display:none}
+.product-share input{flex:1 1 100%;width:100%;min-width:0;padding:8px;border:1px solid #514060;border-radius:6px;background:#100d18;color:inherit}
+.product-detail-cover{display:block;max-width:min(100%,760px);height:auto;border-radius:10px}
+.product-image-button:focus-visible .quick-view{opacity:1;transform:translateY(0)}
