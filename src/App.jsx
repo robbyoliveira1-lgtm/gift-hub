@@ -169,7 +169,7 @@ function App() {
   }
 
   function buyNow(product) {
-    if (product.category !== 'ai' || !(product.price > 0) || checkoutInFlight.current) return;
+    if (!(product.price > 0) || checkoutInFlight.current) return;
     setDirectCheckoutMessage('');
     if (isSupabaseConfigured && supabase && !user) {
       pendingDirectCheckout.current = product;
@@ -286,7 +286,7 @@ function App() {
           {selectedProduct.price === 0 ? <DownloadOptions key={selectedProduct.id} productId={selectedProduct.id}/> : <>
             <div className="product-purchase-actions">
               <button className="button-primary" onClick={() => {addToCart(selectedProduct);closeProduct();}} disabled={checkoutLoading}>Add to bag <ShoppingBag size={17}/></button>
-              {selectedProduct.category === 'ai' && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}
+              {selectedProduct.price > 0 && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}
             </div>
             {directCheckoutMessage && <p className="checkout-message" role="alert">{directCheckoutMessage}</p>}
           </>}
