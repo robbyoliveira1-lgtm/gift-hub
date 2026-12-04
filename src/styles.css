@@ -84,3 +84,16 @@
 
 .wallpaper-edition .download-options+.download-options{margin-top:.55rem}
 .wallpaper-edition .download-options .checkout-message{margin:.2rem 0 0}
+
+.library-size-picker{border:0;padding:0;margin:0;min-inline-size:0}
+.library-size-picker legend{padding:0;margin-bottom:.46rem;font-size:.9rem;font-weight:700;color:#e9def3}
+.library-size-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+.library-size-option{min-height:54px;padding:.47rem .6rem;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.12rem;text-align:left;border:1px solid #503d69;border-radius:8px;background:#1d1727;color:#f1e8f8}
+.library-size-option strong{font-size:.87rem;line-height:1.2}
+.library-size-option span{font-size:.78rem;line-height:1.25;color:#c9b5df}
+.library-size-option[aria-pressed="true"]{border-color:#b88af8;background:#372653;box-shadow:inset 0 0 0 1px #b88af860}
+.library-size-option:hover:not(:disabled){border-color:#c6a1fa}
+.library-size-option:focus-visible{outline:2px solid #e5cbff;outline-offset:2px}
+.library-size-option:disabled{opacity:.65}
+.library-item>.download-options>small{font-size:.84rem;line-height:1.4;color:#baa9ca}
+@media(max-width:600px){.library-item>div{flex-basis:100%}.library-item>.download-options{margin-top:.25rem}}

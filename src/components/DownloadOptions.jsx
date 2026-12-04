@@ -31,7 +31,7 @@ async function convertHd(source, format) {
   return blob;
 }
 
-export default function DownloadOptions({ productId, free = false, showFreeDetails = true }) {
+export default function DownloadOptions({ productId, free = false, showFreeDetails = true, library = false }) {
   const [variants, setVariants] = useState([]);
   const [selection, setSelection] = useState({ size: 'original', format: 'original' });
   const [busy, setBusy] = useState(false);
@@ -91,14 +91,36 @@ export default function DownloadOptions({ productId, free = false, showFreeDetai
   }
 
   const formats = variants.filter(item => item.size === size);
+  const availableSizes = Object.keys(sizes).filter((option) => variants.some((item) => item.size === option));
+  function chooseSize(nextSize) {
+    const choices = variants.filter((item) => item.size === nextSize);
+    const next = choices.find((item) => item.format === format) ?? choices[0];
+    if (next) {
+      setError('');
+      setSelection(next);
+    }
+  }
   return <div className="download-options">
     {free ? (showFreeDetails && <small>HD · 1280 × 720 · JPG</small>) :
       loading ? <small>Loading formats…</small> :
       variants.length === 0 ? <small>No files available yet.</small> : <>
-        <label>Size<select value={size} disabled={busy} onChange={event => setSelection(variants.find(item => item.size === event.target.value))}>
-          {Object.keys(sizes).filter(option => variants.some(item => item.size === option))
-            .map(option => <option key={option} value={option}>{sizes[option]}</option>)}
-        </select></label>
+        {library ? <>
+          <small>Choose any available size and format. Your purchase includes all versions shown.</small>
+          <fieldset className="library-size-picker">
+            <legend>Choose size</legend>
+            <div className="library-size-grid">
+              {availableSizes.map((option) => {
+                const [name, dimensions] = sizes[option].split(' — ');
+                return <button type="button" key={option} className="library-size-option"
+                  aria-pressed={size === option} disabled={busy} onClick={() => chooseSize(option)}>
+                  <strong>{name}</strong><span>{dimensions}</span>
+                </button>;
+              })}
+            </div>
+          </fieldset>
+        </> : <label>Size<select value={size} disabled={busy} onChange={(event) => chooseSize(event.target.value)}>
+          {availableSizes.map((option) => <option key={option} value={option}>{sizes[option]}</option>)}
+        </select></label>}
         <label>Format<select value={format} disabled={busy} onChange={event => setSelection(formats.find((item) => item.format === event.target.value))}>
           {formats.map(item => <option key={item.format} value={item.format}>{item.format === 'original' ? 'Original file' : item.format.toUpperCase()}</option>)}
         </select></label>
