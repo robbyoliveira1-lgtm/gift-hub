@@ -1,12 +1,16 @@
 // Nexora: stream authorized downloads from private R2, never expose its URL.
 import { previewWallpapers } from './src/wallpaperRelease.js';
 
+import { hairProductPath } from './src/hairRelease.js';
+import { serveHairPage } from './hair-product-page.js';
+
 const sizes = new Set(['original','4k','fhd','hd','mobile']);
 const formats = new Set(['original','png','jpg']);
 const fail = (status,message) => Response.json({error:message},{status,headers:{'Cache-Control':'no-store'}});
 export default {
  async fetch(request,env) {
   const url=new URL(request.url);
+  if(url.pathname===hairProductPath || url.pathname===hairProductPath+'/') return serveHairPage(request,env);
   if(url.pathname.startsWith('/api/preview/')){
    if(request.method!=='GET')return fail(405,'Method not allowed');
    const m=url.pathname.match(/^\/api\/preview\/([a-z0-9-]{2,80})\/([a-f0-9-]{36})\.jpg$/);

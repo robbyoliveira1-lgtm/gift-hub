@@ -1,3 +1,4 @@
+import { hairProductId, hairProductPath } from './hairRelease.js';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, Check, ChevronDown, Download,
@@ -102,6 +103,15 @@ function App() {
     return () => { active = false; };
   }, []);
 
+  useEffect(() => {
+    if (window.location.pathname !== hairProductPath || catalogLoading) return;
+    const model = catalog.find(item => item.id === hairProductId);
+    if (model) {
+      setSelectedProduct(model);
+      requestAnimationFrame(() => document.getElementById('catalog')?.scrollIntoView());
+    }
+  }, [catalog, catalogLoading]);
+
   const filteredProducts = useMemo(() => catalog.filter((product) => {
     const matchesCategory = activeCategory === 'all' || (activeCategory === 'free' ? product.price === 0 : product.category === activeCategory);
     const matchesSearch = `${product.title} ${product.description} ${product.categoryLabel}`.toLowerCase().includes(search.toLowerCase());
@@ -181,7 +191,10 @@ function App() {
   }
 
   function closeProduct() {
-    if (checkoutMode !== 'direct') setSelectedProduct(null);
+    if (checkoutMode !== 'direct') {
+      if (window.location.pathname === hairProductPath) history.replaceState(null, '', '/#catalog');
+      setSelectedProduct(null);
+    }
   }
 
   return (
@@ -247,7 +260,7 @@ function App() {
           {catalogLoading ? <div className="empty-state">Carregando produtos...</div> : filteredProducts.length ? <div className="product-grid">{filteredProducts.map((product) => <article className="product-card" key={product.id}>
             <button className="product-image-button" onClick={() => setSelectedProduct(product)} aria-label={`Ver ${product.title}`}>{product.cover_image_url ? <img className="product-cover" src={product.cover_image_url} alt={product.title} loading="lazy" /> : <ProductArt art={product.art}/>} {product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Quick view <ArrowUpRight size={14}/></span></button>
             <div className="product-meta"><span>{product.categoryLabel}</span><span className="rating"><Star size={12} fill="currentColor"/> NEW</span></div>
-            <button className="product-title" onClick={() => setSelectedProduct(product)}>{product.title}</button><p>{product.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p>
+            {product.id === hairProductId ? <a className="product-title" href={hairProductPath}>{product.title}</a> : <button className="product-title" onClick={() => setSelectedProduct(product)}>{product.title}</button>}<p>{product.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p>
             <div className="product-bottom"><div><strong>{product.price === 0 ? "Free" : money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={() => product.price === 0 ? setSelectedProduct(product) : addToCart(product)} aria-label={product.price === 0 ? `Download ${product.title}` : `Add ${product.title} to bag`}>{product.price === 0 ? <Download size={17}/> : <ShoppingBag size={17}/>}</button></div>
           </article>)}</div> : <div className="empty-state">No products available in this collection yet.</div>}
         </section>
@@ -272,7 +285,7 @@ function App() {
           <div className="modal-price">{selectedProduct.price === 0 ? 'Free' : money(selectedProduct.price)}</div>
           {selectedProduct.price === 0 ? <DownloadOptions key={selectedProduct.id} productId={selectedProduct.id}/> : <>
             <div className="product-purchase-actions">
-              <button className="button-primary" onClick={() => {addToCart(selectedProduct);setSelectedProduct(null);}} disabled={checkoutLoading}>Add to bag <ShoppingBag size={17}/></button>
+              <button className="button-primary" onClick={() => {addToCart(selectedProduct);closeProduct();}} disabled={checkoutLoading}>Add to bag <ShoppingBag size={17}/></button>
               {selectedProduct.category === 'ai' && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}
             </div>
             {directCheckoutMessage && <p className="checkout-message" role="alert">{directCheckoutMessage}</p>}

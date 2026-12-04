@@ -6,7 +6,9 @@
     "not_found_handling": "single-page-application",
     "binding": "ASSETS",
     "run_worker_first": [
-      "/api/*"
+      "/api/*",
+      "/products/lumiere-twin-ponytail",
+      "/products/lumiere-twin-ponytail/"
     ]
   },
   "main": "worker.js",
