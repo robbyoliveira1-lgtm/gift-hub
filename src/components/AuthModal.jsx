@@ -1,13 +1,30 @@
 import { useState, useEffect, useRef } from 'react';
+import './AuthModal.css';
 import { LockKeyhole, Mail, X } from 'lucide-react';
-import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
+import { isSupabaseConfigured, supabase, getEnabledSocialProviders } from '../lib/supabase.js';
+
+const socialProviders = [
+  { id: 'google', name: 'Google' },
+  { id: 'facebook', name: 'Facebook' },
+  { id: 'apple', name: 'Apple' },
+];
 
 export default function AuthModal({ onClose, onAuthenticated = onClose, checkoutRequested = false }) {
+  const [step, setStep] = useState('email');
+  const [social, setSocial] = useState([]);
+  useEffect(() => {
+    const controller = new AbortController();
+    getEnabledSocialProviders(controller.signal).then(ids => {
+      if (!controller.signal.aborted) setSocial(ids);
+    }).catch(() => {});
+    return () => controller.abort();
+  }, []);
   const captchaNode = useRef(null);
   const widget = useRef(null);
   const [captchaToken, setCaptchaToken] = useState('');
   const [captchaError, setCaptchaError] = useState('');
   useEffect(() => {
+    if (step !== 'password') return;
     let active = true;
     const render = () => {
       if (!active || !captchaNode.current || widget.current !== null || !window.turnstile) return;
@@ -39,7 +56,7 @@ export default function AuthModal({ onClose, onAuthenticated = onClose, checkout
       if (widget.current !== null) window.turnstile?.remove(widget.current);
       widget.current = null;
     };
-  }, []);
+  }, [step]);
   const resetCaptcha = () => {
     setCaptchaToken('');
     if (widget.current !== null) window.turnstile?.reset(widget.current);
@@ -61,6 +78,8 @@ export default function AuthModal({ onClose, onAuthenticated = onClose, checkout
       return;
     }
 
+    if (step === 'email') { setStep('password'); return; }
+
     if (!captchaToken) { setError('Please complete the security verification.'); return; }
     setLoading(true);
     try {
@@ -76,7 +95,9 @@ export default function AuthModal({ onClose, onAuthenticated = onClose, checkout
 
       if (mode === 'signup' && !result.data.session) {
         setMessage('Account created. Check your email to confirm your address, then sign in.');
+        setStep('email');
         setMode('signin');
+        setPassword('');
       } else {
         onAuthenticated();
       }
@@ -88,28 +109,75 @@ export default function AuthModal({ onClose, onAuthenticated = onClose, checkout
     }
   };
 
+  const signInWithProvider = async (provider) => {
+    if (!social.includes(provider) || loading || !supabase) return;
+    setError('');
+    setMessage('');
+    setLoading(true);
+    try {
+      const { error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider, options: { redirectTo: window.location.origin },
+      });
+      if (oauthError) throw oauthError;
+    } catch {
+      setError('Could not start social sign-in. Try again or continue with email.');
+      setLoading(false);
+    }
+  };
+
+  const changeEmail = () => {
+    resetCaptcha();
+    setPassword('');
+    setError('');
+    setMessage('');
+    setCaptchaError('');
+    setStep('email');
+  };
+
   return (
     <div className="modal-backdrop auth-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <section className="auth-modal auth-easy" role="dialog" aria-modal="true" aria-labelledby="auth-title">
         <button className="modal-close auth-close" onClick={onClose} aria-label="Close sign-in"><X /></button>
         <div className="auth-icon"><LockKeyhole size={22} /></div>
         <div className="section-kicker">YOUR NEXORA ACCOUNT</div>
-        <h2 id="auth-title">{mode === 'signin' ? 'Welcome back' : 'Create your account'}</h2>
-        <p className="auth-subtitle">{checkoutRequested ? 'Sign in to continue to checkout for this wallpaper.' : 'Sign in to manage your purchases and access your digital downloads.'}</p>
+        <h2 id="auth-title">{mode === 'signup' ? 'Create your account' : step === 'email' ? 'Sign in to Nexora' : 'Enter your password'}</h2>
+        <p className="auth-subtitle">{checkoutRequested ? 'Sign in to continue to checkout.' : 'Sign in to download and access your library.'}</p>
+        <p className="auth-switch auth-switch-top">{mode === 'signin' ? 'New to Nexora?' : 'Already have an account?'} <button type="button" onClick={() => {
+          changeEmail();
+          setMode(mode === 'signin' ? 'signup' : 'signin');
+        }}>{mode === 'signin' ? 'Create an account' : 'Sign in'}</button></p>
+
         <form onSubmit={submit} className="auth-form">
-          <label>Email address
-            <span className="auth-input"><Mail size={16}/><input name="email" type="email" autoComplete="username" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" /></span>
+          <label>{step === 'password' ? 'Email address' : 'Enter your email address'}
+            <span className="auth-input">
+              <Mail size={16} aria-hidden="true" />
+              <input name="email" type="email" autoComplete="username" enterKeyHint="next" required readOnly={step === 'password'}
+                value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" />
+              {step === 'password' && <button type="button" className="auth-change-email" onClick={changeEmail}>Edit</button>}
+            </span>
           </label>
-          <label>Password
-            <span className="auth-input"><LockKeyhole size={16}/><input name="password" type="password" autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" /></span>
-          </label>
-          <div ref={captchaNode} style={{width: '100%', minHeight: 65}} />
-          {captchaError && <p className="auth-error" role="alert">{captchaError}</p>}
+          {step === 'password' && <>
+            <label>Password
+              <span className="auth-input"><LockKeyhole size={16} aria-hidden="true" />
+                <input name="password" type="password" autoFocus autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+                  minLength={mode === 'signup' ? 8 : undefined} required value={password}
+                  onChange={(event) => setPassword(event.target.value)} placeholder={mode === 'signup' ? 'At least 8 characters' : 'Your password'} />
+              </span>
+            </label>
+            <div ref={captchaNode} style={{width:'100%', minHeight:65}} />
+            {captchaError && <p className="auth-error" role="alert">{captchaError}</p>}
+          </>}
           {error && <p className="auth-error" role="alert">{error}</p>}
           {message && <p className="auth-message" role="status">{message}</p>}
-          <button className="button-primary full-button" disabled={loading || !captchaToken}>{loading ? 'Please wait...' : mode === 'signin' ? 'Sign in' : 'Create account'}</button>
+          <button type="submit" className="button-primary full-button" disabled={loading || (step === 'password' && !captchaToken)}>
+            {loading ? 'Please wait…' : step === 'email' ? 'Continue' : mode === 'signin' ? 'Sign in' : 'Create account'}
+          </button>
         </form>
-        <p className="auth-switch">{mode === 'signin' ? "Don't have an account?" : 'Already have an account?'} <button onClick={() => {setMode(mode === 'signin' ? 'signup' : 'signin');setError('');setMessage('');resetCaptcha();}}>{mode === 'signin' ? 'Create one' : 'Sign in'}</button></p>
+        {step === 'email' && social.length > 0 && <div className="auth-social">
+          <div className="auth-or"><span>or</span></div>
+          {socialProviders.filter(p => social.includes(p.id)).map(p => <button type="button" disabled={loading}
+            className="button-quiet full-button" key={p.id} onClick={() => void signInWithProvider(p.id)}>Continue with {p.name}</button>)}
+        </div>}
         <p className="auth-legal">Secure account access powered by Supabase.</p>
       </section>
     </div>

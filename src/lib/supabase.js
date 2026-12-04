@@ -16,3 +16,12 @@ export const supabase = isSupabaseConfigured
       }
     })
   : null;
+
+export async function getEnabledSocialProviders(signal) {
+  if (!isSupabaseConfigured) return [];
+  const endpoint = new URL('/auth/v1/settings', supabaseUrl);
+  const response = await fetch(endpoint, { headers: { apikey: supabasePublishableKey }, signal });
+  if (!response.ok) return [];
+  const { external = {} } = await response.json();
+  return ['google', 'facebook', 'apple'].filter(provider => external?.[provider] === true);
+}
