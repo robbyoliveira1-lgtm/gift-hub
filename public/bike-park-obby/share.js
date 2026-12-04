@@ -14,12 +14,12 @@ button.addEventListener('click', async () => {
   }
   try {
     await navigator.clipboard.writeText(url);
-    status.textContent = 'Link copiado.';
+    status.textContent = 'Link copied.';
   } catch {
     fallback.hidden = false;
     fallback.value = url;
     fallback.focus();
     fallback.select();
-    status.textContent = 'Selecione e copie o link.';
+    status.textContent = 'Select and copy the link.';
   }
 });
