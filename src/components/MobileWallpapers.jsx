@@ -137,6 +137,7 @@ function WallpaperDetail({ item, edition, buyNow, busy, buying, checkoutMessage,
   const free = item.price === 0;
   const paid = free ? edition : item;
   const hd = free && quality === 'hd';
+  const preview = hd ? item.cover_image_url : paid?.cover_image_url;
 
   async function share() {
     const url = new URL(wallpaperPath(item.id), window.location.origin).href;
@@ -155,7 +156,7 @@ function WallpaperDetail({ item, edition, buyNow, busy, buying, checkoutMessage,
   }
 
   return <>
-    <div className="phone-detail-image">{item.cover_image_url && <img src={item.cover_image_url} alt={item.title + ' phone wallpaper preview'} />}</div>
+    <div className="phone-detail-image">{preview && <img src={preview} alt={item.title + (hd ? ' — Free HD preview' : ' — watermarked 4K preview')} />}</div>
     <div className="phone-detail-copy">
       <div className="phone-detail-title"><div><span className="phone-eyebrow">{mobileTag(item)}</span><h2 id="phone-title">{item.title}</h2></div><button className="phone-icon" type="button" onClick={share} aria-label="Share wallpaper"><Share2 size={19} aria-hidden="true" /></button></div>
       <p>{cleanWallpaperDescription(item.description)}</p>
@@ -169,7 +170,7 @@ function WallpaperDetail({ item, edition, buyNow, busy, buying, checkoutMessage,
         {hd ? <DownloadOptions productId={item.id} free showFreeDetails={false} onRequireSignIn={onDownloadSignIn} /> : paid && <button type="button" className="button-primary" onClick={() => buyNow(paid)} disabled={busy}>{buying ? 'Opening checkout…' : 'Buy now · ' + money(paid.price)}</button>}
       </div>
       {checkoutMessage && <p role="alert" className="auth-error">{checkoutMessage}</p>}
-      <small className="phone-note">The download is delivered without the preview watermark.</small>
+      <small className="phone-note">{hd ? 'Free JPG download with a Nexora account.' : 'The purchased download has no watermark.'}</small>
     </div>
   </>;
 }
