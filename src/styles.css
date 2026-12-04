@@ -84,3 +84,13 @@
 
 .wallpaper-edition .download-options+.download-options{margin-top:.55rem}
 .wallpaper-edition .download-options .checkout-message{margin:.2rem 0 0}
+
+
+/* Keep full catalog descriptions available without crowding the product grid. */
+.card-description{margin:7px 0 9px}
+.card-description p{color:#a499b0;font-size:12px;line-height:1.55;margin:0;overflow-wrap:anywhere}
+.card-description .description-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-height:3.1em;overflow:hidden}
+.card-description button{display:inline-flex;align-items:center;min-height:30px;padding:0 3px 0 0;color:#d8bbff;background:none;border:0;font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.card-description button:hover{color:#f0dfff}
+.card-description button:focus-visible{outline:2px solid #b78cff;outline-offset:2px;border-radius:3px}
+@media(max-width:680px){.card-description p{font-size:11px}.card-description button{min-height:34px}}

@@ -6,6 +6,7 @@ import {
   ShieldCheck, ShoppingBag, Sparkles, Star, WandSparkles, X, CreditCard
 } from 'lucide-react';
 import { categories } from './data/products.js';
+import CardDescription from './components/CardDescription.jsx';
 import DownloadOptions from './components/DownloadOptions.jsx';
 import WallpaperEditionOptions from './components/WallpaperEditionOptions.jsx';
 import { featuredWallpaper } from './wallpaperRelease.js';
@@ -169,7 +170,7 @@ function App() {
   }
 
   function buyNow(product) {
-    if (product.category !== 'ai' || !(product.price > 0) || checkoutInFlight.current) return;
+    if (!(product.price > 0) || checkoutInFlight.current) return;
     setDirectCheckoutMessage('');
     if (isSupabaseConfigured && supabase && !user) {
       pendingDirectCheckout.current = product;
@@ -260,7 +261,7 @@ function App() {
           {catalogLoading ? <div className="empty-state">Carregando produtos...</div> : filteredProducts.length ? <div className="product-grid">{filteredProducts.map((product) => <article className="product-card" key={product.id}>
             <button className="product-image-button" onClick={() => setSelectedProduct(product)} aria-label={`Ver ${product.title}`}>{product.cover_image_url ? <img className="product-cover" src={product.cover_image_url} alt={product.title} loading="lazy" /> : <ProductArt art={product.art}/>} {product.badge && <span className="product-badge">{product.badge}</span>}<span className="quick-view">Quick view <ArrowUpRight size={14}/></span></button>
             <div className="product-meta"><span>{product.categoryLabel}</span><span className="rating"><Star size={12} fill="currentColor"/> NEW</span></div>
-            {product.id === hairProductId ? <a className="product-title" href={hairProductPath}>{product.title}</a> : <button className="product-title" onClick={() => setSelectedProduct(product)}>{product.title}</button>}<p>{product.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')}</p>
+            {product.id === hairProductId ? <a className="product-title" href={hairProductPath}>{product.title}</a> : <button className="product-title" onClick={() => setSelectedProduct(product)}>{product.title}</button>}<CardDescription text={product.description.replace(/^\[(Anime|Cars|Landscape)\]\s*/i, '')} />
             <div className="product-bottom"><div><strong>{product.price === 0 ? "Free" : money(product.price)}</strong>{product.oldPrice && <del>{money(product.oldPrice)}</del>}</div><button className="add-button" onClick={() => product.price === 0 ? setSelectedProduct(product) : addToCart(product)} aria-label={product.price === 0 ? `Download ${product.title}` : `Add ${product.title} to bag`}>{product.price === 0 ? <Download size={17}/> : <ShoppingBag size={17}/>}</button></div>
           </article>)}</div> : <div className="empty-state">No products available in this collection yet.</div>}
         </section>
@@ -286,7 +287,7 @@ function App() {
           {selectedProduct.price === 0 ? <DownloadOptions key={selectedProduct.id} productId={selectedProduct.id}/> : <>
             <div className="product-purchase-actions">
               <button className="button-primary" onClick={() => {addToCart(selectedProduct);closeProduct();}} disabled={checkoutLoading}>Add to bag <ShoppingBag size={17}/></button>
-              {selectedProduct.category === 'ai' && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}
+              {selectedProduct.price > 0 && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}
             </div>
             {directCheckoutMessage && <p className="checkout-message" role="alert">{directCheckoutMessage}</p>}
           </>}
