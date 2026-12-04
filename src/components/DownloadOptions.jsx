@@ -32,7 +32,7 @@ async function convertHd(source, format) {
   return blob;
 }
 
-export default function DownloadOptions({ productId, free = false, showFreeDetails = true }) {
+export default function DownloadOptions({ productId, free = false, showFreeDetails = true, buttonLabel = 'Download', buttonAriaLabel }) {
   const portrait = isMobileWallpaperId(productId);
   const labels = portrait ? { ...sizes, hd:'HD — 720 × 1280', '4k':'4K — 2160 × 3840' } : sizes;
   const [variants, setVariants] = useState([]);
@@ -106,8 +106,8 @@ export default function DownloadOptions({ productId, free = false, showFreeDetai
           {formats.map(item => <option key={item.format} value={item.format}>{item.format === 'original' ? 'Original file' : item.format.toUpperCase()}</option>)}
         </select></label>
       </>}
-    {(free || variants.length > 0) && <button className="button-primary" disabled={busy} onClick={download}>
-      <Download size={16}/>{busy ? 'Preparing…' : 'Download'}
+    {(free || variants.length > 0) && <button type="button" className="button-primary" disabled={busy} aria-busy={busy} aria-label={buttonAriaLabel} onClick={download}>
+      <Download size={16} aria-hidden="true"/>{busy ? 'Preparing…' : buttonLabel}
     </button>}
     {error && <p role="alert" className="auth-error">{error}</p>}
   </div>;

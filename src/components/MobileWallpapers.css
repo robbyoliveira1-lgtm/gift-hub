@@ -61,3 +61,10 @@
 }
 
 .phone-gallery-entry{display:inline-flex;align-items:center;gap:5px;margin:12px 0 0;padding:5px 0;font-weight:700;font-size:13px;color:#d9bafc;text-decoration:underline;text-underline-offset:3px}
+
+.phone-card-download{padding:2px 2px 0}
+.phone-card-download .download-options{margin:0}
+.phone-card-download .button-primary{display:flex;min-height:44px;width:100%;justify-content:center;gap:6px;padding:0 6px;border:1px solid #b583e24d;background:#251a33;color:#ebdafa;box-shadow:none;font-size:11px;white-space:nowrap}
+.phone-card-download .button-primary:hover{background:#37254b;color:#fff}
+.phone-card-download .button-primary:focus-visible{outline:2px solid #c299f3;outline-offset:2px}
+.phone-card-download .auth-error{margin:4px 0;font-size:11px;line-height:1.4}

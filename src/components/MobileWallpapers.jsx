@@ -111,6 +111,10 @@ export default function MobileWallpapers({ catalog, loading, error, user, onAcco
             </span>
             <span className="phone-name">{item.title}<ArrowUpRight size={13} aria-hidden="true" /></span>
           </a>
+          {item.price === 0 && <div className="phone-card-download">
+            <DownloadOptions productId={item.id} free showFreeDetails={false}
+              buttonLabel="Download HD" buttonAriaLabel={`Download HD JPG: ${item.title}`} />
+          </div>}
         </li>)}
       </ul> : <p className="phone-notice">No wallpapers found.</p>)}
     </main>
