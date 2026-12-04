@@ -290,6 +290,7 @@ function App() {
           key={selectedProduct.id}
           productId={selectedProduct.id}
           upgrade={fullEdition}
+          onRequireSignIn={() => setAuthOpen(true)}
           onBuy={buyNow}
           onSelectionChange={(size) => {
             setDirectCheckoutMessage('');
@@ -300,7 +301,7 @@ function App() {
           checkoutMessage={directCheckoutMessage}
         /> : <>
           <div className="modal-price">{selectedProduct.price === 0 ? 'Free' : money(selectedProduct.price)}</div>
-          {selectedProduct.price === 0 ? <DownloadOptions key={selectedProduct.id} productId={selectedProduct.id}/> : <>
+          {selectedProduct.price === 0 ? <DownloadOptions key={selectedProduct.id} productId={selectedProduct.id} onRequireSignIn={() => setAuthOpen(true)}/> : <>
             <div className="product-purchase-actions">
               <button className="button-primary" onClick={() => {addToCart(selectedProduct);closeProduct();}} disabled={checkoutLoading}>Add to bag <ShoppingBag size={17}/></button>
               {selectedProduct.price > 0 && <button className="button-quiet buy-now-button" onClick={() => buyNow(selectedProduct)} disabled={checkoutLoading}>{checkoutMode === 'direct' ? 'Opening checkout…' : 'Buy now'} <CreditCard size={17}/></button>}

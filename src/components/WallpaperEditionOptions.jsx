@@ -10,7 +10,7 @@ const premiumSizes = [
 const money = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 
 export default function WallpaperEditionOptions({
-  productId, upgrade, onBuy, onSelectionChange, checkoutLoading, buying, checkoutMessage
+  productId, upgrade, onBuy, onRequireSignIn, onSelectionChange, checkoutLoading, buying, checkoutMessage
 }) {
   const [selection, setSelection] = useState('hd');
   const [available, setAvailable] = useState({ productId: null, sizes: [] });
@@ -53,9 +53,9 @@ export default function WallpaperEditionOptions({
             <CreditCard size={16}/> {buying ? 'Opening checkout…' : 'Buy now · ' + price}
           </button>
           {checkoutMessage && <p className="checkout-message" role="alert">{checkoutMessage}</p>}
-        </> : <small>JPG download · No sign-in required</small>}
+        </> : <small>JPG download · Sign-in required</small>}
       </div>
-      {!premium && <DownloadOptions productId={productId} free showFreeDetails={false}/>}
+      {!premium && <DownloadOptions productId={productId} free showFreeDetails={false} onRequireSignIn={onRequireSignIn}/>}
     </div>
   );
 }

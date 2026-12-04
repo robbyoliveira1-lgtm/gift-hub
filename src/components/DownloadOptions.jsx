@@ -67,12 +67,11 @@ export default function DownloadOptions({ productId, free = false, showFreeDetai
     setBusy(true);
     setError('');
     try {
-      const loginRequired = !free || portrait;
-      const session = loginRequired && supabase ? (await supabase.auth.getSession()).data.session : null;
+      const session = supabase ? (await supabase.auth.getSession()).data.session : null;
       const token = session?.access_token;
-      if (free && portrait && (!token || session.user?.is_anonymous)) {
+      if (!token || session.user?.is_anonymous) {
         if (onRequireSignIn) { onRequireSignIn(); return; }
-        throw new Error('Sign in to download the free HD wallpaper.');
+        throw new Error('Sign in to download this file.');
       }
       const convert = !free && selection.virtual === true;
       const response = await fetch('/api/download', {
@@ -80,7 +79,7 @@ export default function DownloadOptions({ productId, free = false, showFreeDetai
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
         body: JSON.stringify({ productId, size: convert ? 'fhd' : size, format: convert ? 'png' : format })
       });
-      if (free && portrait && response.status === 401 && onRequireSignIn) { onRequireSignIn(); return; }
+      if (response.status === 401 && onRequireSignIn) { onRequireSignIn(); return; }
       if (!response.ok) throw new Error('Download unavailable or purchase required.');
       const source = await response.blob();
       const blob = convert ? await convertHd(source, format) : source;
