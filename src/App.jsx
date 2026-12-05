@@ -14,6 +14,7 @@ import WallpaperEditionOptions from './components/WallpaperEditionOptions.jsx';
 import { featuredWallpaper } from './wallpaperRelease.js';
 import AdminModal from './components/AdminModal.jsx';
 import AuthModal from './components/AuthModal.jsx';
+import { isRecoveryEntry } from './lib/passwordRecovery.js';
 import LibraryModal from './components/LibraryModal.jsx';
 import { isSupabaseConfigured, supabase } from './lib/supabase.js';
 
@@ -50,7 +51,7 @@ function App() {
   const [catalogLoading, setCatalogLoading] = useState(Boolean(supabase));
   const [catalogError, setCatalogError] = useState('');
   const [user, setUser] = useState(null);
-  const [authOpen, setAuthOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(() => isRecoveryEntry(window.location));
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [adminOpen,setAdminOpen]=useState(false);
   const [isAdmin,setIsAdmin]=useState(false);
@@ -198,6 +199,7 @@ function App() {
 
   function closeAuth() {
     pendingCheckout.current = null;
+    if (isRecoveryEntry(window.location)) history.replaceState(null, '', '/');
     setAuthOpen(false);
   }
 
@@ -320,7 +322,7 @@ function App() {
         </>}</div></section></div>}
 
       {adminOpen && isAdmin && <AdminModal onClose={()=>setAdminOpen(false)}/>}
-      {authOpen && <AuthModal onClose={closeAuth} onAuthenticated={finishAuth} checkoutRequested={Boolean(pendingCheckout.current)} />}
+      {authOpen && <AuthModal onClose={closeAuth} onAuthenticated={finishAuth} checkoutRequested={Boolean(pendingCheckout.current)} initialRecovery={isRecoveryEntry(window.location)} />}
       {libraryOpen && user && <LibraryModal user={user} onClose={() => setLibraryOpen(false)} />}
 
       <dialog className="cart-dialog" id="cart-panel"><div className="cart-head"><div><span className="section-kicker">NEXORA</span><h2>Your bag</h2></div><button className="modal-close" onClick={() => document.getElementById('cart-panel')?.close()}><X/></button></div>{cart.length ? <><div className="cart-items">{cart.map((item) => <div className="cart-item" key={item.id}><div><strong>{item.title}</strong><small>{item.categoryLabel}</small></div><b>{money(item.price)}</b><button onClick={() => setCart((items) => items.filter((entry) => entry.id !== item.id))} aria-label={`Remove ${item.title}`}><X size={16}/></button></div>)}</div><div className="cart-total"><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><p className="cart-notice">Secure checkout is designed for USD card payments. Card details are entered on the payment provider's hosted checkout — Nexora never stores card numbers.</p>{checkoutMessage && <p className="checkout-message" role="alert">{checkoutMessage}</p>}<button className="button-primary full-button" onClick={handleCheckout} disabled={checkoutLoading}>{checkoutMode === 'cart' ? 'Connecting to checkout...' : 'Checkout with card'}</button><button className="continue-button" onClick={() => document.getElementById('cart-panel')?.close()}>Continue shopping</button></> : <div className="empty-cart"><ShoppingBag size={32}/><p>Your bag is empty.</p><button className="button-primary" onClick={() => document.getElementById('cart-panel')?.close()}>Browse products</button></div>}</dialog>
